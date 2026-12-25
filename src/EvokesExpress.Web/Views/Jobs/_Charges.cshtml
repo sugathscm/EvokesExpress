@@ -1,0 +1,61 @@
+@model ChargesModel
+<section class="card scroll">
+    <h2>Charges to bill</h2>
+    @if (Model.Warning != null)
+    {
+        <p class="error">@Model.Warning</p>
+    }
+    @if (Model.Charges.Count == 0)
+    {
+        <p>No charges yet.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>Charge</th><th>Bill to</th><th>VAT</th><th class="n">Amount</th>@if (Model.CanEdit) {<th></th>}</tr></thead>
+            <tbody>
+                @foreach (var c in Model.Charges)
+                {
+                    <tr>
+                        <td>@c.Description<small>@c.ChargeCodeId@(c.Quantity == 1 ? "" : ", " + c.Quantity.ToString("0.###") + " × " + c.UnitPrice.ToString("N2"))</small></td>
+                        <td>@c.BillTo.Name</td><td>@ListCatalog.VatTreatments[c.VatTreatment]</td>
+                        <td class="n nowrap">@c.Currency @c.Amount.ToString("N2")@if (c.Currency != "LKR") {<small>at @c.ExchangeRate.ToString("0.######")</small>}</td>
+                        @if (Model.CanEdit)
+                        {
+                            <td>
+                                @using (Html.BeginForm("RemoveCharge", "Jobs", new { id = Model.JobId, chargeId = c.Id }, FormMethod.Post))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <button class="secondary" aria-label="Remove @c.Description">Remove</button>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (Model.CanEdit)
+    {
+        using (Html.BeginForm("AddFreight", "Jobs", new { id = Model.JobId }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <p><button class="secondary">@(Model.Charges.Any(c => c.FromRateCard) ? "Update freight from rate card" : "Add freight from rate card")</button></p>
+        }
+        <details>
+            <summary>Add a charge</summary>
+            @using (Html.BeginForm("AddCharge", "Jobs", new { id = Model.JobId }, FormMethod.Post, new { @class = "grid" }))
+            {
+                @Html.AntiForgeryToken()
+                <label>Charge @Html.DropDownList("ChargeCode", Model.Codes, "Choose", new { required = "required" })</label>
+                <label>Description <input name="Description" maxlength="110"><small>Leave blank to use the charge name.</small></label>
+                <label>Bill to @Html.DropDownList("BillToId", Model.BillTo)</label>
+                <label>Quantity <input name="Quantity" value="1" inputmode="decimal" required></label>
+                <label>Price each <input name="UnitPrice" inputmode="decimal" required></label>
+                <label>Currency @Html.DropDownList("Currency", Model.Currencies)</label>
+                <label>Exchange rate <input name="ExchangeRate" inputmode="decimal"><small>Leave blank to use the saved rate.</small></label>
+                <button class="secondary">Add charge</button>
+            }
+        </details>
+    }
+</section>

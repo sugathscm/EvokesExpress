@@ -49,7 +49,7 @@ namespace EvokesExpress.Tests
                 _accountant = users.Create(_admin, "acc1", "Accounts", "Accountant", Password);
                 _rider = users.Create(_admin, "rider1", "Rider One", UserLevels.Courier, Password);
                 _otherRider = users.Create(_admin, "rider2", "Rider Two", UserLevels.Courier, Password);
-                var customer = new Customer { Name = "Test Store", IsActive = true, CreatedAt = Clock.Now };
+                var customer = new Customer { Name = "Test Store", Code = "TEST", CountryCode = "LK", BillingCurrency = "LKR", BillingModel = "Credit", IsCustomer = true, IsActive = true, CreatedAt = Clock.Now };
                 db.Customers.Add(customer);
                 db.SaveChanges();
                 _customerId = customer.Id;
@@ -85,7 +85,7 @@ namespace EvokesExpress.Tests
             _db.Jobs.Take(1).ToList(); _db.JobPackages.Take(1).ToList(); _db.JobEvents.Take(1).ToList(); _db.AuditEntries.Take(1).ToList();
             Assert.AreEqual(6, _db.ServiceTypes.Count());
             Assert.AreEqual(20, _db.StatusTypes.Count());
-            foreach (var list in ListCatalog.All) { Assert.IsTrue(new ListService(_db).Rows(_admin, list, null).Count > 0 || list.Key == "staff", list.Key); }
+            foreach (var list in ListCatalog.All) { Assert.IsTrue(new ListService(_db).Rows(_admin, list, null).Count > 0 || new[] { "staff", "agents", "suppliers" }.Contains(list.Key), list.Key); }
         }
 
         [TestMethod]
@@ -453,6 +453,92 @@ namespace EvokesExpress.Tests
             var when = job.JobDate;
             jobs.UpdateStatus(_operations, job.Id, "PICKED", "Kandy", null, null, when);
             Assert.IsTrue(_db.JobEvents.Any(e => e.JobId == job.Id && e.StatusCode == "PICKED" && e.HappenedAt == when));
+        }
+
+        private static RateLineInput Price(string zone, decimal upTo, decimal price, decimal extra = 0) { return new RateLineInput { Zone = zone, UpToKg = upTo, Price = price, ExtraPerKg = extra }; }
+
+        [TestMethod]
+        public void Rate_cards_price_a_job_and_special_cards_win()
+        {
+            var prices = new PriceService(_db);
+            var zone = _db.Towns.Where(t => t.Name == "Kandy").Select(t => t.District.Zone).Single();
+            var card = prices.SaveCard(_accountant, 0, "Domestic test", "DOM-STD", "LKR", 10, true, true, new[] { Price(zone, 1, 300), Price(zone, 5, 500, 40), new RateLineInput() }, null);
+            var special = prices.SaveCard(_accountant, 0, "Domestic special", "DOM-STD", "LKR", 0, false, true, new[] { Price(zone, 100, 111) }, null);
+            var kandy = _db.Towns.Single(t => t.Name == "Kandy").Id;
+            var quote = prices.Quote(_admin, null, "DOM-STD", null, kandy, 7);
+            Assert.AreEqual(580m, quote.Freight); // 500 + 2 kg at 40
+            Assert.AreEqual(58m, quote.Fuel);
+            prices.SetCustomer(_accountant, special.Id, _customerId, true);
+            Assert.AreEqual(111m, prices.Quote(_admin, _customerId, "DOM-STD", null, kandy, 7).Total);
+            prices.SetCustomer(_accountant, special.Id, _customerId, false);
+
+            var job = new JobService(_db).Create(_operations, Input(), "EX");
+            var charges = new ChargeService(_db);
+            charges.AddFreight(_accountant, job.Id);
+            charges.AddFreight(_accountant, job.Id); // replaces, does not double
+            var saved = charges.For(_accountant, job.Id);
+            Assert.AreEqual(2, saved.Count);
+            Assert.AreEqual(prices.Quote(_admin, null, "DOM-STD", null, kandy, job.ChargeableKg).Total, saved.Sum(c => c.Amount));
+
+            // A new default replaces the old one, and an old copy of a card is refused.
+            prices.SaveCard(_accountant, 0, "Domestic newer", "DOM-STD", "LKR", 0, true, true, new[] { Price(zone, 1, 1) }, null);
+            using (var fresh = new EvokesExpressContext(Connection(Name)))
+            {
+                Assert.AreEqual("Domestic newer", fresh.RateCards.Single(c => c.ServiceCode == "DOM-STD" && c.IsDefault).Name);
+                Refused(() => new PriceService(fresh).SaveCard(_accountant, card.Id, "Old copy", "DOM-STD", "LKR", 0, false, true, new RateLineInput[0], new byte[8]));
+            }
+        }
+
+        [TestMethod]
+        public void Rate_card_rules_are_enforced()
+        {
+            var prices = new PriceService(_db);
+            Refused(() => prices.SaveCard(_operations, 0, "X", "DOM-EXP", "LKR", 0, false, true, new RateLineInput[0], null));
+            Refused(() => prices.SaveCard(_admin, 0, "X", "DOM-EXP", "LKR", 0, false, true, new[] { Price("L1", 1, 5), Price("l1", 1, 6) }, null));
+            Refused(() => prices.SaveCard(_admin, 0, "X", "DOM-EXP", "LKR", 0, true, false, new RateLineInput[0], null));
+            Refused(() => prices.Quote(_rider, null, "DOM-STD", null, 1, 1));
+            Refused(() => prices.Quote(_admin, null, "DOM-STD", null, null, 1)); // town not in the list
+            Refused(() => prices.Quote(_admin, null, "IEX-OUT", "AE", null, 1)); // no zone yet
+            Assert.IsNull(PriceService.Freight(new[] { new RateCardLine { UpToKg = 5, Price = 10 } }, 6));
+        }
+
+        [TestMethod]
+        public void Charges_need_a_rate_and_the_right_to_add_them()
+        {
+            var job = new JobService(_db).Create(_operations, Input(), "EX");
+            var charges = new ChargeService(_db);
+            Refused(() => charges.For(_rider, job.Id));
+            Refused(() => charges.Add(_accountant, job.Id, new ChargeInput { ChargeCode = "PACK", Quantity = 1, UnitPrice = 5, Currency = "EUR" }));
+            Refused(() => charges.Add(_accountant, job.Id, new ChargeInput { ChargeCode = "PACK", Quantity = 1, UnitPrice = 5, Currency = "EUR", ExchangeRate = 0 }));
+            Refused(() => charges.Add(_accountant, job.Id, new ChargeInput { ChargeCode = "PACK", Quantity = 0, UnitPrice = 5, Currency = "LKR" }));
+            Refused(() => charges.Add(_accountant, job.Id, new ChargeInput { ChargeCode = "NONE", Quantity = 1, UnitPrice = 5, Currency = "LKR" }));
+            charges.Add(_accountant, job.Id, new ChargeInput { ChargeCode = "PACK", Quantity = 2.5m, UnitPrice = 5, Currency = "EUR", ExchangeRate = 350.123456m });
+            var charge = charges.For(_admin, job.Id).Single();
+            Assert.AreEqual(12.5m, charge.Amount);
+            Assert.AreEqual(350.123456m, charge.ExchangeRate);
+            Assert.AreEqual("Standard", charge.VatTreatment);
+            charges.Remove(_accountant, job.Id, charge.Id);
+            Assert.AreEqual(0, charges.For(_admin, job.Id).Count);
+        }
+
+        [TestMethod]
+        public void Agents_and_suppliers_are_numbered_and_bank_details_are_guarded()
+        {
+            var lists = new ListService(_db);
+            var suppliers = ListCatalog.Find("suppliers");
+            var bank = new System.Collections.Generic.Dictionary<string, string> { { "Name", "Fuel shop" }, { "BankDetails", "Bank 1" } };
+            Refused(() => lists.Save(_operations, suppliers, null, bank));
+            lists.Save(_accountant, suppliers, null, bank);
+            var saved = _db.Customers.AsNoTracking().Single(c => c.Name == "Fuel shop");
+            StringAssert.StartsWith(saved.Code, "S");
+            Assert.IsTrue(saved.IsSupplier && !saved.IsCustomer && saved.IsActive);
+            Assert.IsTrue(_db.AuditEntries.Any(a => a.Detail.Contains("Fuel shop")));
+            Assert.IsNull(lists.Find(_admin, ListCatalog.Find("agents"), saved.Id.ToString()));
+            Refused(() => lists.Save(_accountant, suppliers, saved.Id.ToString(), new System.Collections.Generic.Dictionary<string, string> { { "Name", "Stale" } }, new byte[8]));
+            // A supplier cannot be billed for a job.
+            var input = Input();
+            input.CustomerId = saved.Id;
+            Refused(() => new JobService(_db).Create(_operations, input, "EX"));
         }
     }
 }

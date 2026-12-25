@@ -16,6 +16,8 @@ namespace EvokesExpress.Core.Services
     public class ListRow
     {
         public string Key { get; set; }
+        /// <summary>Null for lists without one.</summary>
+        public byte[] RowVersion { get; set; }
         /// <summary>Saved values by field name.</summary>
         public IDictionary<string, string> Values { get; set; }
         /// <summary>What people see: the chosen text instead of an id, and Yes or No.</summary>
@@ -40,24 +42,25 @@ namespace EvokesExpress.Core.Services
 
         public IList<ListRow> Rows(User user, ListDefinition list, string search)
         {
-            UserLevels.Demand(user, list.Permission);
+            DemandSee(user, list);
+            var shown = list.FieldsFor(user);
             var words = (search ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            return ((IEnumerable)_db.Set(list.Type).AsNoTracking()).Cast<object>().ToList().Select(entity => Row(list, entity))
-                .Where(row => words.All(w => row.Shown.Values.Any(v => v.IndexOf(w, StringComparison.CurrentCultureIgnoreCase) >= 0)))
+            return ((IEnumerable)_db.Set(list.Type).AsNoTracking()).Cast<object>().Where(e => list.Belongs == null || list.Belongs(e)).ToList().Select(entity => Row(list, entity))
+                .Where(row => words.All(w => shown.Any(f => row.Shown[f.Name].IndexOf(w, StringComparison.CurrentCultureIgnoreCase) >= 0)))
                 .OrderBy(row => list.Key == "statuses" ? row.Values["SortOrder"].PadLeft(5) : row.Shown[list.Fields[0].Name], StringComparer.CurrentCultureIgnoreCase).ToList();
         }
 
         /// <summary>Null when there is no such row. A blank key gives the starting values for a new row.</summary>
         public ListRow Find(User user, ListDefinition list, string key)
         {
-            UserLevels.Demand(user, list.Permission);
+            DemandSee(user, list);
             if (string.IsNullOrEmpty(key)) { return list.CanAdd ? Row(list, NewEntity(list)) : null; }
             var entity = Load(list, key);
             return entity == null ? null : Row(list, entity);
         }
 
         /// <summary>Saves one row. A blank key adds a new row.</summary>
-        public void Save(User user, ListDefinition list, string key, IDictionary<string, string> values)
+        public void Save(User user, ListDefinition list, string key, IDictionary<string, string> values, byte[] rowVersion = null)
         {
             UserLevels.Demand(user, list.Permission);
             var isNew = string.IsNullOrEmpty(key);
@@ -66,7 +69,10 @@ namespace EvokesExpress.Core.Services
             if (entity == null) { throw new BusinessException("This " + list.Singular + " no longer exists."); }
             try
             {
+                if (values.Keys.Any(k => list.FieldsFor(user).All(f => f.Name != k))) { throw new BusinessException("You do not have access to this."); }
                 Fill(list, entity, values, isNew);
+                if (isNew) { Number(list, entity, code => ((IEnumerable)_db.Set(list.Type).AsNoTracking()).Cast<object>().Any(e => string.Equals(MatchKey(list, e), code, StringComparison.OrdinalIgnoreCase))); }
+                else if (list.Type.GetProperty("RowVersion") != null) { _db.Entry(entity).Property("RowVersion").OriginalValue = rowVersion ?? new byte[8]; }
                 if (isNew) { _db.Set(list.Type).Add(entity); }
                 _db.ChangeTracker.DetectChanges();
                 var entry = _db.Entry(entity);
@@ -74,6 +80,11 @@ namespace EvokesExpress.Core.Services
                 if (!isNew && changed.Length == 0) { return; }
                 _db.Audit(user.Id, isNew ? "list.add" : "list.edit", list.Title + ": " + Raw(entity, list.Fields[0]) + (isNew ? "" : ", " + changed));
                 _db.SaveChanges();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                Forget();
+                throw new BusinessException("Someone else just changed this " + list.Singular + ". Open it again and repeat your change.");
             }
             catch (DbUpdateException error)
             {
@@ -95,8 +106,10 @@ namespace EvokesExpress.Core.Services
             var rows = Csv.Read(csv);
             if (rows.Count < 2) { throw new BusinessException("The file has no rows. The first line must hold the column names."); }
             if (rows.Count > MaxImport + 1) { throw new BusinessException("Import up to 20,000 rows at a time."); }
-            var columns = rows[0].Select(h => list.Fields.SingleOrDefault(f => string.Equals(f.Label, h, StringComparison.OrdinalIgnoreCase))).ToArray();
-            var missing = list.Fields.Where(f => (f.Required || list.MatchOn.Contains(f.Name)) && !columns.Contains(f)).Select(f => f.Label).ToList();
+            var fields = list.FieldsFor(user);
+            var columns = rows[0].Select(h => fields.SingleOrDefault(f => string.Equals(f.Label, h, StringComparison.OrdinalIgnoreCase))).ToArray();
+            var start = NewEntity(list);
+            var missing = list.Fields.Where(f => ((f.Required && new[] { null, "", "0" }.Contains(Raw(start, f))) || (list.MatchOn.Contains(f.Name) && list.NumberSeries == null)) && !columns.Contains(f)).Select(f => f.Label).ToList();
             if (missing.Count > 0) { throw new BusinessException("The file needs these columns: " + string.Join(", ", missing) + "."); }
             if (columns.Where(c => c != null).GroupBy(c => c).Any(g => g.Count() > 1)) { throw new BusinessException("The file has the same column twice."); }
 
@@ -129,7 +142,8 @@ namespace EvokesExpress.Core.Services
                         var probe = NewEntity(list);
                         Fill(list, probe, values, true);
                         var match = MatchKey(list, probe);
-                        if (!inFile.Add(match)) { throw new BusinessException("The same " + list.Singular + " is in the file twice."); }
+                        if (match.Length == 0) { Number(list, probe, code => known.ContainsKey(code) || !inFile.Add(code)); }
+                        else if (!inFile.Add(match)) { throw new BusinessException("The same " + list.Singular + " is in the file twice."); }
                         object existing;
                         if (known.TryGetValue(match, out existing))
                         {
@@ -166,10 +180,12 @@ namespace EvokesExpress.Core.Services
 
         public IEnumerable<object[]> Export(User user, ListDefinition list, string search)
         {
+            UserLevels.Demand(user, list.Permission);
             var rows = Rows(user, list, search);
+            var fields = list.FieldsFor(user);
             _db.Audit(user.Id, "list.export", list.Title + ", " + rows.Count + " rows");
             _db.SaveChanges();
-            return new[] { list.Fields.Select(f => (object)f.Label).ToArray() }.Concat(rows.Select(r => list.Fields.Select(f => (object)r.Shown[f.Name]).ToArray()));
+            return new[] { fields.Select(f => (object)f.Label).ToArray() }.Concat(rows.Select(r => fields.Select(f => (object)r.Shown[f.Name]).ToArray()));
         }
 
         private object Load(ListDefinition list, string key)
@@ -181,13 +197,15 @@ namespace EvokesExpress.Core.Services
                 if (!int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out number)) { return null; }
                 id = number;
             }
-            return _db.Set(list.Type).Find(id);
+            var entity = _db.Set(list.Type).Find(id);
+            return entity != null && list.Belongs != null && !list.Belongs(entity) ? null : entity;
         }
 
         private static object NewEntity(ListDefinition list)
         {
             var entity = Activator.CreateInstance(list.Type);
             foreach (var field in list.Fields.Where(f => f.Kind == FieldKind.YesNo)) { list.Type.GetProperty(field.Name).SetValue(entity, true); }
+            if (list.Prepare != null) { list.Prepare(entity); }
             return entity;
         }
 
@@ -201,7 +219,7 @@ namespace EvokesExpress.Core.Services
                 if (!values.TryGetValue(field.Name, out text))
                 {
                     if (!isNew || field.Kind == FieldKind.YesNo) { continue; }
-                    text = null;
+                    text = Raw(entity, field); // the starting value
                 }
                 list.Type.GetProperty(field.Name).SetValue(entity, Parse(field, list.Type.GetProperty(field.Name).PropertyType, text));
             }
@@ -255,9 +273,11 @@ namespace EvokesExpress.Core.Services
         private ListRow Row(ListDefinition list, object entity)
         {
             var values = list.Fields.ToDictionary(f => f.Name, f => Raw(entity, f));
+            var version = list.Type.GetProperty("RowVersion");
             return new ListRow
             {
                 Key = Convert.ToString(list.Type.GetProperty(list.KeyName).GetValue(entity), CultureInfo.InvariantCulture),
+                RowVersion = version == null ? null : (byte[])version.GetValue(entity),
                 Values = values,
                 Shown = list.Fields.ToDictionary(f => f.Name, f => Shown(f, values[f.Name]) ?? "")
             };
@@ -281,6 +301,20 @@ namespace EvokesExpress.Core.Services
         private static string MatchKey(ListDefinition list, object entity)
         {
             return string.Join("|", list.MatchOn.Select(name => Convert.ToString(list.Type.GetProperty(name).GetValue(entity), CultureInfo.InvariantCulture)));
+        }
+
+        private void Number(ListDefinition list, object entity, Func<string, bool> taken)
+        {
+            var code = list.Type.GetProperty(list.MatchOn[0]);
+            if (list.NumberSeries == null || code.GetValue(entity) != null) { return; }
+            string next;
+            do { next = Numbers.Next(_db, list.NumberSeries, 4); } while (taken(next));
+            code.SetValue(entity, next);
+        }
+
+        private static void DemandSee(User user, ListDefinition list)
+        {
+            if (!list.VisibleTo(user)) { throw new BusinessException("You do not have access to this."); }
         }
 
         private void Forget()

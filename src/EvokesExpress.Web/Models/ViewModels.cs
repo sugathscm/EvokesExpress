@@ -61,6 +61,8 @@ namespace EvokesExpress.Web.Models
         public int Total { get; set; }
         public bool HasNext { get; set; }
         public IList<ListRow> Rows { get; set; }
+        public IList<ListField> Fields { get; set; }
+        public bool CanEdit { get; set; }
     }
 
     public class ListEditModel
@@ -68,6 +70,9 @@ namespace EvokesExpress.Web.Models
         public ListDefinition List { get; set; }
         /// <summary>Blank for a new row.</summary>
         public string Key { get; set; }
+        public byte[] RowVersion { get; set; }
+        public IList<ListField> Fields { get; set; }
+        public bool CanEdit { get; set; }
         public IDictionary<string, string> Values { get; set; }
         public IDictionary<string, IList<SelectListItem>> Choices { get; set; }
     }
@@ -82,19 +87,6 @@ namespace EvokesExpress.Web.Models
         public bool HasNext { get; set; }
         public IEnumerable<SelectListItem> UserChoices { get; set; }
         public IList<AuditEntry> Entries { get; set; }
-    }
-
-    public class CustomerModel
-    {
-        public int Id { get; set; }
-        [Required, StringLength(150)] public string Name { get; set; }
-        [StringLength(40)] public string Phone { get; set; }
-        [StringLength(150), EmailAddress] public string Email { get; set; }
-        [StringLength(255)] public string Address { get; set; }
-        [RegularExpression(@"\d{9}", ErrorMessage = "The VAT TIN has 9 digits."), Display(Name = "VAT TIN")] public string VatTin { get; set; }
-        [Display(Name = "Active")] public bool IsActive { get; set; }
-        /// <summary>Stops one person from overwriting another's change.</summary>
-        public byte[] RowVersion { get; set; }
     }
 
     public class PackageRow
@@ -143,6 +135,7 @@ namespace EvokesExpress.Web.Models
         public string AirlineCode { get; set; }
         public string FlightNumber { get; set; }
         [Display(Name = "Flight date")] public DateTime? FlightDate { get; set; }
+        public int? AgentId { get; set; }
         public string AgentReference { get; set; }
         public string CusDecNumber { get; set; }
         public string HsCode { get; set; }
@@ -165,6 +158,7 @@ namespace EvokesExpress.Web.Models
     {
         public IEnumerable<SelectListItem> Services { get; set; }
         public IEnumerable<SelectListItem> Customers { get; set; }
+        public IEnumerable<SelectListItem> Agents { get; set; }
         public IEnumerable<SelectListItem> Couriers { get; set; }
         public IEnumerable<SelectListItem> Branches { get; set; }
         public IEnumerable<SelectListItem> Countries { get; set; }
@@ -268,6 +262,60 @@ namespace EvokesExpress.Web.Models
         public IEnumerable<SelectListItem> StatusChoices { get; set; }
         public bool CanUpdate { get; set; }
         public bool CanEdit { get; set; }
+        /// <summary>Null for people who may not see prices.</summary>
+        public ChargesModel Charges { get; set; }
+    }
+
+    public class ChargesModel
+    {
+        public int JobId { get; set; }
+        public bool CanEdit { get; set; }
+        public IList<JobCharge> Charges { get; set; }
+        /// <summary>Set when the rate card now gives another price than the freight on the job.</summary>
+        public string Warning { get; set; }
+        public IEnumerable<SelectListItem> Codes { get; set; }
+        public IEnumerable<SelectListItem> BillTo { get; set; }
+        public IEnumerable<SelectListItem> Currencies { get; set; }
+    }
+
+    public class RateCardModel
+    {
+        public RateCardModel() { Lines = new List<RateLineInput>(); }
+
+        public int Id { get; set; }
+        [Required] public string Name { get; set; }
+        [Required, Display(Name = "Service")] public string ServiceCode { get; set; }
+        [Required] public string Currency { get; set; }
+        [Display(Name = "Fuel surcharge")] public decimal FuelPercent { get; set; }
+        public bool IsDefault { get; set; }
+        public bool IsActive { get; set; }
+        public byte[] RowVersion { get; set; }
+        public List<RateLineInput> Lines { get; set; }
+        public IEnumerable<SelectListItem> Services { get; set; }
+        public IEnumerable<SelectListItem> Currencies { get; set; }
+        /// <summary>Zones in use, with the places in each.</summary>
+        public IList<KeyValuePair<string, string>> Zones { get; set; }
+        public IList<Customer> SpecialFor { get; set; }
+        public IEnumerable<SelectListItem> Customers { get; set; }
+    }
+
+    public class QuoteModel
+    {
+        public string ServiceCode { get; set; }
+        public int? CustomerId { get; set; }
+        public string Country { get; set; }
+        public string Town { get; set; }
+        public int? Quantity { get; set; }
+        [Display(Name = "Length")] public decimal? LengthCm { get; set; }
+        [Display(Name = "Width")] public decimal? WidthCm { get; set; }
+        [Display(Name = "Height")] public decimal? HeightCm { get; set; }
+        [Display(Name = "Weight")] public decimal? WeightKg { get; set; }
+        public Quote Result { get; set; }
+        public WeightResult Weight { get; set; }
+        public IEnumerable<SelectListItem> Services { get; set; }
+        public IEnumerable<SelectListItem> Customers { get; set; }
+        public IEnumerable<SelectListItem> Countries { get; set; }
+        public IEnumerable<string> Towns { get; set; }
     }
 
     public class TrackModel

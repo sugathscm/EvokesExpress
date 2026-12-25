@@ -47,6 +47,10 @@ namespace EvokesExpress.Core.Data
         public DbSet<Airport> Airports { get; set; }
         public DbSet<Airline> Airlines { get; set; }
         public DbSet<Currency> Currencies { get; set; }
+        public DbSet<ChargeCode> ChargeCodes { get; set; }
+        public DbSet<RateCard> RateCards { get; set; }
+        public DbSet<RateCardLine> RateCardLines { get; set; }
+        public DbSet<JobCharge> JobCharges { get; set; }
         public DbSet<Branch> Branches { get; set; }
         public DbSet<StaffMember> StaffMembers { get; set; }
 
@@ -79,11 +83,17 @@ namespace EvokesExpress.Core.Data
             modelBuilder.Entity<Airport>().ToTable("Airports");
             modelBuilder.Entity<Airline>().ToTable("Airlines");
             modelBuilder.Entity<Currency>().ToTable("Currencies");
+            modelBuilder.Entity<ChargeCode>().ToTable("ChargeCodes");
+            modelBuilder.Entity<RateCard>().ToTable("RateCards").HasMany(c => c.Customers).WithMany()
+                .Map(m => m.ToTable("CustomerRateCards").MapLeftKey("RateCardId").MapRightKey("CustomerId"));
+            modelBuilder.Entity<RateCardLine>().ToTable("RateCardLines");
+            modelBuilder.Entity<JobCharge>().ToTable("JobCharges");
             modelBuilder.Entity<Branch>().ToTable("Branches");
             modelBuilder.Entity<StaffMember>().ToTable("StaffMembers");
 
             // Without these, EF would silently cut decimals to two places.
             modelBuilder.Properties<decimal>().Configure(p => p.HasPrecision(18, 3));
+            modelBuilder.Properties<decimal>().Where(p => p.Name == "ExchangeRate").Configure(p => p.HasPrecision(18, 6));
             modelBuilder.Entity<Job>().Property(j => j.CodAmount).HasPrecision(14, 2);
             modelBuilder.Entity<Currency>().Property(c => c.RateToLkr).HasPrecision(18, 6);
             modelBuilder.Properties<DateTime>().Configure(p => p.HasColumnType("datetime2"));

@@ -1,15 +1,19 @@
 @model ListEditModel
-@{ ViewBag.Title = Model.List.Single ? Model.List.Title : (string.IsNullOrEmpty(Model.Key) ? "New " : "Edit ") + Model.List.Singular; }
+@{ ViewBag.Title = Model.List.Single ? Model.List.Title : (string.IsNullOrEmpty(Model.Key) ? "New " : Model.CanEdit ? "Edit " : "View ") + Model.List.Singular; }
 <form method="post" class="card grid">
     @Html.AntiForgeryToken()
     <input type="hidden" name="key" value="@Model.Key">
-    @foreach (var f in Model.List.Fields)
+    @if (Model.RowVersion != null)
+    {
+        <input type="hidden" name="RowVersion" value="@Convert.ToBase64String(Model.RowVersion)">
+    }
+    @foreach (var f in Model.Fields)
     {
         var value = Model.Values[f.Name];
-        var locked = f.Fixed && !string.IsNullOrEmpty(Model.Key);
+        var locked = !Model.CanEdit || (f.Fixed && !string.IsNullOrEmpty(Model.Key));
         if (f.Kind == FieldKind.YesNo)
         {
-            <label class="check"><input type="checkbox" name="@f.Name" value="true" checked="@(value != null && value.ToLowerInvariant() == "true")"> @f.Label</label>
+            <label class="check"><input type="checkbox" name="@f.Name" value="true" disabled="@locked" checked="@(value != null && value.ToLowerInvariant() == "true")"> @f.Label</label>
         }
         else
         {
@@ -21,7 +25,7 @@
                 }
                 else if (f.Kind == FieldKind.LongText)
                 {
-                    <textarea name="@f.Name" rows="4" maxlength="@f.MaxLength">@value</textarea>
+                    <textarea name="@f.Name" rows="4" maxlength="@f.MaxLength" disabled="@locked">@value</textarea>
                 }
                 else if (f.Kind == FieldKind.Date)
                 {
@@ -35,5 +39,8 @@
             </label>
         }
     }
-    <button>Save</button>
+    @if (Model.CanEdit)
+    {
+        <button>Save</button>
+    }
 </form>

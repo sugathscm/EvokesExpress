@@ -1,0 +1,65 @@
+@model RateCardModel
+@{ ViewBag.Title = Model.Id == 0 ? "New rate card" : "Edit rate card"; }
+<form method="post">
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.RowVersion)
+    <section class="card grid">
+        <label>Name @Html.TextBoxFor(m => m.Name, new { required = "required", maxlength = 80 })</label>
+        <label>Service @Html.DropDownListFor(m => m.ServiceCode, Model.Services, "Choose", new { required = "required" })</label>
+        <label>Currency @Html.DropDownListFor(m => m.Currency, Model.Currencies)</label>
+        <label>Fuel surcharge % @Html.TextBoxFor(m => m.FuelPercent, "{0:0.##}", new { inputmode = "decimal", required = "required" })</label>
+        <label class="check"><input type="checkbox" name="IsDefault" value="true" checked="@Model.IsDefault"> Default card for this service</label>
+        <label class="check"><input type="checkbox" name="IsActive" value="true" checked="@Model.IsActive"> Active</label>
+    </section>
+    <section class="card scroll">
+        <h2>Prices</h2>
+        <p>Each line is one price for everything up to that weight. Extra per kg is used above the heaviest line of a zone.</p>
+        <table>
+            <thead><tr><th>Zone</th><th>Up to kg</th><th>Price</th><th>Extra per kg</th></tr></thead>
+            <tbody>
+                @for (var i = 0; i < Model.Lines.Count; i++)
+                {
+                    <tr>
+                        <td>@Html.TextBoxFor(m => m.Lines[i].Zone, new { maxlength = 5, aria_label = "Zone, line " + (i + 1) })</td>
+                        <td>@Html.TextBoxFor(m => m.Lines[i].UpToKg, "{0:0.###}", new { inputmode = "decimal", aria_label = "Up to kg, line " + (i + 1) })</td>
+                        <td>@Html.TextBoxFor(m => m.Lines[i].Price, "{0:0.00}", new { inputmode = "decimal", aria_label = "Price, line " + (i + 1) })</td>
+                        <td>@Html.TextBoxFor(m => m.Lines[i].ExtraPerKg, "{0:0.00}", new { inputmode = "decimal", aria_label = "Extra per kg, line " + (i + 1) })</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p><small>Clear a line to remove it. Save to get more blank lines.</small></p>
+        <button>Save rate card</button>
+    </section>
+</form>
+@if (Model.Id != 0)
+{
+    <section class="card">
+        <h2>Special for</h2>
+        @if (Model.SpecialFor.Count == 0)
+        {
+            <p>No customers. @(Model.IsDefault ? "Everyone without a special card uses this one." : "Nobody uses this card yet.")</p>
+        }
+        @foreach (var c in Model.SpecialFor)
+        {
+            using (Html.BeginForm("SetCustomer", "RateCards", new { id = Model.Id }, FormMethod.Post, new { @class = "row" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="customerId" value="@c.Id"><input type="hidden" name="uses" value="false">
+                <span>@c.Name</span><button class="secondary" aria-label="Remove @c.Name">Remove</button>
+            }
+        }
+        @using (Html.BeginForm("SetCustomer", "RateCards", new { id = Model.Id }, FormMethod.Post, new { @class = "bar" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="uses" value="true">
+            <label>Customer @Html.DropDownList("customerId", Model.Customers, "Choose", new { required = "required" })</label>
+            <button class="secondary">Add customer</button>
+        }
+    </section>
+}
+<section class="card">
+    <h2>Zones</h2>
+    <p>Change a zone under Districts or Countries.</p>
+    <dl>@foreach (var z in Model.Zones) {<dt>@z.Key</dt><dd>@z.Value</dd>}</dl>
+</section>

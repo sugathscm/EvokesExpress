@@ -6,7 +6,7 @@
     var action = Convert.ToString(ViewContext.RouteData.Values["action"]);
     var listKey = controller == "Lists" ? Convert.ToString(ViewContext.RouteData.Values["id"]) : null;
     var currentList = listKey == null ? null : ListCatalog.Find(listKey);
-    var group = controller == "Overview" ? "Overview" : controller == "Customers" ? "Client services" : currentList != null ? currentList.Group : controller == "Users" || controller == "Activity" ? "Setup" : controller == "Account" ? "Account" : "Operations";
+    var group = controller == "Overview" ? "Overview" : controller == "RateCards" ? "Client services" : currentList != null ? currentList.Group : controller == "Users" || controller == "Activity" ? "Setup" : controller == "Account" ? "Account" : "Operations";
     var detail = controller == "Overview" && user != null ? UserLevels.Label(user.Role) : controller == "Jobs" ? "Jobs" : currentList != null ? currentList.Title : null;
     var jobs = controller == "Jobs";
     var otherJobPage = action == "Create" || action == "BulkStatus" || action == "Converter";
@@ -86,17 +86,20 @@
             }
             @Item(jobs && action == "Converter", "Jobs", "Converter", "Converter", "M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10", 0)
             @Item(controller == "Track", "Track", "Index", "Track a shipment", "M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12zM12 7a3 3 0 1 0 .01 0", 0)
-            @if (UserLevels.Can(user, Permission.SeeCustomers))
-            {
-                <h2>Client services</h2>
-                @Item(controller == "Customers", "Customers", "Index", "Customers", "M3 21h18M5 21V4h10v17m0-13h4v13M9 8h2m-2 4h2m-2 4h2", 0)
-            }
-            @foreach (var lists in ListCatalog.All.Where(l => UserLevels.Can(user, l.Permission)).GroupBy(l => l.Group))
+            @foreach (var lists in ListCatalog.All.Where(l => l.VisibleTo(user)).GroupBy(l => l.Group))
             {
                 <h2>@lists.Key</h2>
                 foreach (var l in lists)
                 {
                     <a href="@Url.Action("Index", "Lists", new { id = l.Key })" aria-current="@(l.Key == listKey ? "page" : null)">@Icon("M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", null)<span>@l.Title</span></a>
+                }
+                if (lists.Key == "Client services" && UserLevels.Can(user, Permission.ManageRateCards))
+                {
+                    @Item(controller == "RateCards" && action != "Quote", "RateCards", "Index", "Rate cards", "M4 4h16v16H4zM4 9h16M9 9v11M13 13h4m-4 3h4", 0)
+                }
+                if (lists.Key == "Client services" && UserLevels.Can(user, Permission.SeePrices))
+                {
+                    @Item(controller == "RateCards" && action == "Quote", "RateCards", "Quote", "Rate quote", "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01", 0)
                 }
             }
             @if (UserLevels.Can(user, Permission.ManageUsers))

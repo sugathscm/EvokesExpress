@@ -1,0 +1,28 @@
+@model IList<RateCard>
+@{ ViewBag.Title = "Rate cards"; }
+@section Actions {
+    @Html.ActionLink("New rate card", "Edit", new { id = "" }, new { @class = "button" })
+}
+<div class="card scroll">
+    <p>Customers without a special card use the default card of the service.</p>
+    @if (Model.Count == 0)
+    {
+        <p>No rate cards yet.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>Rate card</th><th>Service</th><th>Currency</th><th class="n">Fuel</th><th class="n">Price lines</th><th class="n">Special for</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td>@Html.ActionLink(c.Name, "Edit", new { id = c.Id })</td><td>@c.Service.Name</td><td>@c.Currency</td><td class="n">@c.FuelPercent.ToString("0.##")%</td>
+                        <td class="n">@c.Lines.Count</td><td class="n">@c.Customers.Count</td>
+                        <td>@if (c.IsDefault) {<span class="tag done">Default</span>} else if (!c.IsActive) {<span class="tag">Off</span>}</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

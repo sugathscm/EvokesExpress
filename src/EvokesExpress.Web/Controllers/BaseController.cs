@@ -100,6 +100,13 @@ namespace EvokesExpress.Web.Controllers
             return View("Message");
         }
 
+        /// <summary>Active customers and agents, plus the one already chosen.</summary>
+        protected List<SelectListItem> Payers(int? currentId = null)
+        {
+            return _db.Customers.AsNoTracking().Where(c => (c.IsActive && (c.IsCustomer || c.IsAgent)) || c.Id == currentId).OrderBy(c => c.Name).Select(c => new { c.Id, c.Name, c.Code }).ToList()
+                .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.Name + " (" + c.Code + ")" }).ToList();
+        }
+
         /// <summary>A file that Excel opens. The mark at the start lets it read Sinhala and Tamil.</summary>
         protected FileResult CsvFile(IEnumerable<object[]> rows, string name)
         {

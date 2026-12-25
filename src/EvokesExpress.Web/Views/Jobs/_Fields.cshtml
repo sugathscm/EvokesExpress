@@ -57,6 +57,7 @@
         <label>Airline @Html.TextBoxFor(m => m.AirlineCode, new { list = "airlines", autocomplete = "off" })</label>
         <label>Flight number @Html.TextBoxFor(m => m.FlightNumber, new { maxlength = 10 })</label>
         <label>Flight date @Html.TextBoxFor(m => m.FlightDate, "{0:yyyy-MM-dd}", new { type = "date" })</label>
+        <label>Overseas agent @Html.DropDownListFor(m => m.AgentId, c.Agents, "None")</label>
         <label>Agent AWB or tracking number @Html.TextBoxFor(m => m.AgentReference, new { maxlength = 40 })</label>
         <label>CusDec number @Html.TextBoxFor(m => m.CusDecNumber, new { maxlength = 40 })</label>
         <label>HS code @Html.TextBoxFor(m => m.HsCode, new { maxlength = 12 })</label>
