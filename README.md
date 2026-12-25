@@ -26,6 +26,7 @@ Courier and air-cargo management for Sri Lanka.
 - Company settings and an activity log
 - Customers, overseas agents and suppliers, with credit terms; only administrators and accountants see bank details
 - Charge codes, rate cards by zone and weight, special prices for a customer, rate quotes, and the charges on a job
+- A chart of accounts, journals that always balance, the general ledger, and a date up to which the books are closed
 - Public tracking by random code, with no personal details
 
 See [the roadmap](docs/ROADMAP.md) for the rest.

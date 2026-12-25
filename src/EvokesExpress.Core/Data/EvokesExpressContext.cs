@@ -47,6 +47,9 @@ namespace EvokesExpress.Core.Data
         public DbSet<Airport> Airports { get; set; }
         public DbSet<Airline> Airlines { get; set; }
         public DbSet<Currency> Currencies { get; set; }
+        public DbSet<Account> Accounts { get; set; }
+        public DbSet<Journal> Journals { get; set; }
+        public DbSet<JournalLine> JournalLines { get; set; }
         public DbSet<ChargeCode> ChargeCodes { get; set; }
         public DbSet<RateCard> RateCards { get; set; }
         public DbSet<RateCardLine> RateCardLines { get; set; }
@@ -83,6 +86,9 @@ namespace EvokesExpress.Core.Data
             modelBuilder.Entity<Airport>().ToTable("Airports");
             modelBuilder.Entity<Airline>().ToTable("Airlines");
             modelBuilder.Entity<Currency>().ToTable("Currencies");
+            modelBuilder.Entity<Account>().ToTable("Accounts");
+            modelBuilder.Entity<Journal>().ToTable("Journals");
+            modelBuilder.Entity<JournalLine>().ToTable("JournalLines");
             modelBuilder.Entity<ChargeCode>().ToTable("ChargeCodes");
             modelBuilder.Entity<RateCard>().ToTable("RateCards").HasMany(c => c.Customers).WithMany()
                 .Map(m => m.ToTable("CustomerRateCards").MapLeftKey("RateCardId").MapRightKey("CustomerId"));

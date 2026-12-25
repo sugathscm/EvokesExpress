@@ -1,0 +1,42 @@
+@model JournalListModel
+@{ ViewBag.Title = "Journals"; }
+@section Actions {
+    @if (UserLevels.Can((User)ViewBag.CurrentUser, Permission.PostJournals))
+    {
+        @Html.ActionLink("New journal", "NewJournal", new { id = "" }, new { @class = "button" })
+    }
+    @Html.ActionLink("Export CSV", "ExportJournals", new { id = "", search = Model.Search, from = Model.From.Value.ToString("yyyy-MM-dd"), to = Model.To.Value.ToString("yyyy-MM-dd") }, new { @class = "button secondary" })
+}
+<p>Every document posts its own journal. Use a new journal for bank transfers, payroll, depreciation and opening balances.</p>
+<form class="card bar" action="@Url.Action("Journals")">
+    <label>Search <input name="Search" value="@Model.Search" placeholder="Number, document or details"></label>
+    <label>From <input type="date" name="From" value="@Model.From.Value.ToString("yyyy-MM-dd")"></label>
+    <label>To <input type="date" name="To" value="@Model.To.Value.ToString("yyyy-MM-dd")"></label>
+    <button>Show</button>
+</form>
+<div class="card scroll">
+    @if (Model.Journals.Count == 0)
+    {
+        <p>No journals in this period.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>Journal</th><th>Date</th><th>Document</th><th>Details</th><th class="n">Amount</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var j in Model.Journals)
+                {
+                    <tr>
+                        <td class="nowrap">@Html.ActionLink(j.Number, "Journal", new { id = j.Id })</td><td class="nowrap">@j.PostedOn.ToString("dd MMM yyyy")</td><td>@j.Document</td><td>@j.Details</td>
+                        <td class="n">@j.Lines.Sum(l => l.Debit).ToString("N2")</td>
+                        <td>@if (j.ReversesId.HasValue) {<span class="tag">Reversal</span>} else if (Model.Reversed.Contains(j.Id)) {<span class="tag exception">Reversed</span>}</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (Model.IsCut)
+    {
+        <p>Only the latest @Model.Journals.Count are shown. Choose a shorter period, or export the file for all of them.</p>
+    }
+</div>

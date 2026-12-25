@@ -81,6 +81,23 @@ namespace EvokesExpress.Core.Services
             Party("suppliers", "Suppliers", "supplier", "S", c => c.IsSupplier, c => c.IsSupplier = true),
             new ListDefinition
             {
+                Key = "accounts", Title = "Chart of accounts", Singular = "account", Group = "Accounts", Type = typeof(Account), KeyName = "Code", MatchOn = new[] { "Code" },
+                Permission = Permission.PostJournals, SeePermission = Permission.SeeAccounts,
+                Fields = new[]
+                {
+                    Code("Code", "Code", "[0-9]{4,6}", "Use 4 to 6 digits for the account code."), Text("Name", "Account", 80, true),
+                    Fixed(Choice("Type", "Type", Same(new[] { "Asset", "Liability", "Equity", "Income", "Expense" }))), Text("GroupName", "Heading on reports", 40, true),
+                    YesNo("IsCashOrBank", "Cash or bank"), Active()
+                },
+                Check = row =>
+                {
+                    var a = (Account)row;
+                    if (!a.IsActive && Accounts.Needed.Contains(a.Code)) { return "The system posts to this account, so it must stay active."; }
+                    return a.IsCashOrBank && (a.Type != "Asset" || Accounts.DocumentsOnly.Contains(a.Code)) ? "Only cash and bank assets can receive and pay money." : null;
+                }
+            },
+            new ListDefinition
+            {
                 Key = "towns", Title = "Towns", Singular = "town", Group = "Databases", Type = typeof(Town), KeyName = "Id", MatchOn = new[] { "Name", "DistrictId" },
                 Fields = new[]
                 {
@@ -158,7 +175,8 @@ namespace EvokesExpress.Core.Services
                 Fields = new[]
                 {
                     Code("Code", "Code", "[A-Z0-9-]{2,10}", "Use 2 to 10 letters, digits or dashes for the code."), Text("Name", "Charge", 80, true),
-                    Hint(Choice("VatTreatment", "VAT", db => VatTreatments.ToList()), "New charges only. Ask your tax adviser when you are not sure."), YesNo("AddSscl", "Add SSCL"), Active()
+                    Hint(Choice("VatTreatment", "VAT", db => VatTreatments.ToList()), "New charges only. Ask your tax adviser when you are not sure."), YesNo("AddSscl", "Add SSCL"),
+                    Choice("IncomeAccount", "Income account", ChargeAccounts), Choice("CostAccount", "Cost account", ChargeAccounts), Active()
                 }
             },
             new ListDefinition
@@ -259,6 +277,11 @@ namespace EvokesExpress.Core.Services
         private static IList<KeyValuePair<string, string>> Countries(EvokesExpressContext db)
         {
             return db.Countries.AsNoTracking().OrderBy(c => c.Name).ToList().Select(c => Pair(c.Code, c.Name)).ToList();
+        }
+
+        private static IList<KeyValuePair<string, string>> ChargeAccounts(EvokesExpressContext db)
+        {
+            return db.Accounts.AsNoTracking().Where(a => !a.IsCashOrBank && !Accounts.DocumentsOnly.Contains(a.Code)).OrderBy(a => a.Code).ToList().Select(a => Pair(a.Code, a.Code + " " + a.Name)).ToList();
         }
 
         private static IList<KeyValuePair<string, string>> Branches(EvokesExpressContext db)

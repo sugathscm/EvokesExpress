@@ -1,0 +1,50 @@
+@model Journal
+@{
+    ViewBag.Title = Model.Number;
+    var reversedBy = (Journal)ViewBag.ReversedBy;
+}
+<section class="card">
+    <dl>
+        <dt>Date</dt><dd>@Model.PostedOn.ToString("dd MMM yyyy")</dd>
+        <dt>Details</dt><dd>@Model.Details</dd>
+        @if (Model.Document != null)
+        {
+            <dt>Document</dt><dd>@Model.Document</dd>
+        }
+        <dt>Posted by</dt><dd>@Model.CreatedBy.FullName, @Model.CreatedAt.ToString("dd MMM yyyy, HH:mm")</dd>
+        @if (Model.Reverses != null)
+        {
+            <dt>Reversal of</dt><dd>@Html.ActionLink(Model.Reverses.Number, "Journal", new { id = Model.ReversesId })</dd>
+        }
+        @if (reversedBy != null)
+        {
+            <dt>Reversed by</dt><dd>@Html.ActionLink(reversedBy.Number, "Journal", new { id = reversedBy.Id })</dd>
+        }
+    </dl>
+</section>
+<section class="card scroll">
+    <table>
+        <thead><tr><th>Account</th><th>Who</th><th>Job</th><th>Details</th><th class="n">Debit</th><th class="n">Credit</th></tr></thead>
+        <tbody>
+            @foreach (var l in Model.Lines.OrderBy(x => x.Id))
+            {
+                <tr>
+                    <td>@Html.ActionLink(l.AccountCode + " " + l.Account.Name, "Index", new { id = "", account = l.AccountCode, from = Model.PostedOn.ToString("yyyy-MM-01"), to = Model.PostedOn.ToString("yyyy-MM-dd") })</td>
+                    <td>@(l.Customer != null ? l.Customer.Name : l.User != null ? l.User.FullName : "")</td>
+                    <td>@if (l.Job != null) {@Html.ActionLink(l.Job.JobNumber, "Details", "Jobs", new { id = l.JobId }, null)}</td><td>@l.Details</td>
+                    <td class="n">@(l.Debit > 0 ? l.Debit.ToString("N2") : "")</td><td class="n">@(l.Credit > 0 ? l.Credit.ToString("N2") : "")</td>
+                </tr>
+            }
+            <tr class="total"><td colspan="4">Total</td><td class="n">@Model.Lines.Sum(l => l.Debit).ToString("N2")</td><td class="n">@Model.Lines.Sum(l => l.Credit).ToString("N2")</td></tr>
+        </tbody>
+    </table>
+</section>
+@if (Model.Kind == "Manual" && Model.Reverses == null && reversedBy == null && UserLevels.Can((User)ViewBag.CurrentUser, Permission.PostJournals))
+{
+    using (Html.BeginForm("Reverse", "Ledger", new { id = Model.Id }, FormMethod.Post, new { @class = "card bar" }))
+    {
+        @Html.AntiForgeryToken()
+        <label>Reason for reversing <input name="reason" maxlength="150" required><small>Posts the opposite entry today. This journal stays as it is.</small></label>
+        <button class="secondary">Reverse</button>
+    }
+}

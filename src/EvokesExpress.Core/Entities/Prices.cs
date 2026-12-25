@@ -12,6 +12,8 @@ namespace EvokesExpress.Core.Entities
         /// <summary>Standard, Zero, Exempt or Outside.</summary>
         public string VatTreatment { get; set; }
         public bool AddSscl { get; set; }
+        public string IncomeAccount { get; set; }
+        public string CostAccount { get; set; }
         public bool IsActive { get; set; }
     }
 
