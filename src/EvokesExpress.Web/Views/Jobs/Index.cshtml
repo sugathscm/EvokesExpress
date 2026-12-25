@@ -3,8 +3,26 @@
     ViewBag.Title = "Jobs";
     var user = ViewBag.CurrentUser as User;
 }
+@functions {
+    private object PageLink(int page)
+    {
+        return new
+        {
+            search = Model.Search, status = Model.Status, courier = Model.Courier, page,
+            from = Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : null,
+            to = Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : null
+        };
+    }
+}
 <form class="card bar" action="@Url.Action("Index")">
     <label>Job, tracking code, name or phone @Html.TextBoxFor(m => m.Search)</label>
+    <label>Status @Html.DropDownListFor(m => m.Status, Model.StatusChoices, "All")</label>
+    @if (Model.CourierChoices != null)
+    {
+        <label>Courier @Html.DropDownListFor(m => m.Courier, Model.CourierChoices, "All")</label>
+    }
+    <label>Booked from @Html.TextBoxFor(m => m.From, "{0:yyyy-MM-dd}", new { type = "date" })</label>
+    <label>Booked to @Html.TextBoxFor(m => m.To, "{0:yyyy-MM-dd}", new { type = "date" })</label>
     <button>Search</button>
     @if (UserLevels.Can(user, Permission.CreateJobs))
     {
@@ -19,7 +37,7 @@
     else
     {
         <table>
-            <thead><tr><th>Job</th><th>Date</th><th>Customer</th><th>Consignee</th><th>Route</th><th class="n">Chargeable kg</th><th>Status</th></tr></thead>
+            <thead><tr><th>Job</th><th>Date</th><th>Customer</th><th>Consignee</th><th>Route</th><th>Courier</th><th class="n">Chargeable kg</th><th>Status</th></tr></thead>
             <tbody>
                 @foreach (var job in Model.Jobs)
                 {
@@ -29,6 +47,7 @@
                         <td>@job.Customer.Name</td>
                         <td>@job.ConsigneeName</td>
                         <td>@job.Origin to @job.Destination</td>
+                        <td>@(job.Courier == null ? "Not assigned" : job.Courier.FullName)</td>
                         <td class="n">@job.ChargeableKg.ToString("0.###")</td>
                         <td><span class="tag @job.Status.Kind.ToLowerInvariant()">@job.Status.Name</span></td>
                     </tr>
@@ -39,11 +58,11 @@
     <p>
         @if (Model.Page > 1)
         {
-            @Html.ActionLink("Newer", "Index", new { search = Model.Search, page = Model.Page - 1 })
+            @Html.ActionLink("Newer", "Index", PageLink(Model.Page - 1))
         }
         @if (Model.HasNext)
         {
-            @Html.ActionLink("Older", "Index", new { search = Model.Search, page = Model.Page + 1 })
+            @Html.ActionLink("Older", "Index", PageLink(Model.Page + 1))
         }
     </p>
 </div>

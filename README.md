@@ -16,6 +16,7 @@ Courier and air-cargo management for Sri Lanka.
 - Sign-in with lockout, forced first password change, six user levels, audit log
 - Customers and users
 - Outbound, inbound and domestic job booking, with chargeable weight
+- Job corrections and courier assignment, with changes in the audit log
 - Status updates; couriers see only their own jobs
 - Public tracking by random code, with no personal details
 

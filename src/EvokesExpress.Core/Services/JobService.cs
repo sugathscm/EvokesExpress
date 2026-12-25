@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
+using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -24,6 +25,16 @@ namespace EvokesExpress.Core.Services
         public string Contents { get; set; }
         public decimal CodAmount { get; set; }
         public IList<PackageInput> Packages { get; set; }
+    }
+
+    public class JobFilter
+    {
+        public string Text { get; set; }
+        public string StatusCode { get; set; }
+        /// <summary>A courier's user id, or 0 for jobs without a courier.</summary>
+        public int? CourierId { get; set; }
+        public DateTime? From { get; set; }
+        public DateTime? To { get; set; }
     }
 
     /// <summary>What the public may see: no names, phone numbers, addresses, COD or notes.</summary>
@@ -65,51 +76,37 @@ namespace EvokesExpress.Core.Services
             return jobs;
         }
 
-        public IQueryable<Job> Search(User user, string text)
+        public IQueryable<Job> Search(User user, JobFilter filter)
         {
             var jobs = VisibleTo(user);
-            text = (text ?? "").Trim();
+            var text = (filter.Text ?? "").Trim();
             if (text.Length > 0)
             {
                 jobs = jobs.Where(j => j.JobNumber.Contains(text) || j.TrackingCode.Contains(text)
                     || j.ConsigneeName.Contains(text) || j.ConsigneePhone.Contains(text) || j.Customer.Name.Contains(text));
             }
+            if (!string.IsNullOrEmpty(filter.StatusCode)) { jobs = jobs.Where(j => j.StatusCode == filter.StatusCode); }
+            if (filter.CourierId == 0) { jobs = jobs.Where(j => j.CourierId == null); }
+            else if (filter.CourierId.HasValue) { jobs = jobs.Where(j => j.CourierId == filter.CourierId); }
+            if (filter.From.HasValue) { jobs = jobs.Where(j => j.JobDate >= filter.From); }
+            if (filter.To.HasValue) { jobs = jobs.Where(j => j.JobDate <= filter.To); }
             return jobs;
         }
 
         public Job Create(User user, NewJob input, string numberPrefix)
         {
             UserLevels.Demand(user, Permission.CreateJobs);
-            var service = _db.ServiceTypes.SingleOrDefault(s => s.Code == input.ServiceCode);
-            if (service == null) { throw new BusinessException("Choose a service."); }
-            if (!_db.Customers.Any(c => c.Id == input.CustomerId && c.IsActive)) { throw new BusinessException("Choose a customer."); }
-            if (input.CourierId.HasValue && !_db.Users.Any(u => u.Id == input.CourierId.Value && u.Role == UserLevels.Courier && u.IsActive))
-            {
-                throw new BusinessException("Choose a courier from the list.");
-            }
-            if (input.CodAmount < 0 || input.CodAmount > 9999999999m || decimal.Round(input.CodAmount, 2) != input.CodAmount)
-            {
-                throw new BusinessException("Enter COD as an amount, such as 4500.00.");
-            }
-            if (service.JobType == "O" && input.CodAmount > 0) { throw new BusinessException("COD is not available for outbound jobs."); }
+            var service = CheckedService(input, null, null);
             var weight = WeightCalculator.Calculate(input.Packages, service.VolumetricDivisor, service.RoundUpToKg);
             var now = Clock.Now;
 
             var job = new Job
             {
-                TrackingCode = NewTrackingCode(), JobType = service.JobType, ServiceCode = service.Code,
-                CustomerId = input.CustomerId, CourierId = input.CourierId, JobDate = now.Date,
-                ShipperName = Text(input.ShipperName, "Shipper name", 150), Origin = Text(input.Origin, "From", 80),
-                ConsigneeName = Text(input.ConsigneeName, "Consignee name", 150), ConsigneePhone = Text(input.ConsigneePhone, "Consignee phone", 40),
-                ConsigneeAddress = Text(input.ConsigneeAddress, "Consignee address", 255), Destination = Text(input.Destination, "To", 80),
-                Contents = Text(input.Contents, "Contents", 200), CodAmount = input.CodAmount,
-                Pieces = weight.Pieces, ActualKg = weight.ActualKg, VolumetricKg = weight.VolumetricKg, ChargeableKg = weight.ChargeableKg,
+                TrackingCode = NewTrackingCode(), JobType = service.JobType, JobDate = now.Date,
                 StatusCode = "BOOKED", CreatedById = user.Id, CreatedAt = now
             };
-            foreach (var p in input.Packages)
-            {
-                job.Packages.Add(new JobPackage { Quantity = p.Quantity, LengthCm = p.LengthCm, WidthCm = p.WidthCm, HeightCm = p.HeightCm, WeightKg = p.WeightKg });
-            }
+            Fill(job, input, service, weight);
+            AddPackages(job, input.Packages);
             job.Events.Add(new JobEvent { StatusCode = "BOOKED", HappenedAt = now, Location = job.Origin, UserId = user.Id });
 
             using (var transaction = _db.Database.BeginTransaction())
@@ -121,6 +118,43 @@ namespace EvokesExpress.Core.Services
                 transaction.Commit();
             }
             return job;
+        }
+
+        /// <summary>Corrects a job that is still open. The row version stops one person from overwriting another's change.</summary>
+        public void Update(User user, int jobId, NewJob input, byte[] rowVersion)
+        {
+            UserLevels.Demand(user, Permission.EditJobs);
+            var job = VisibleTo(user).Include(j => j.Status).Include(j => j.Packages).SingleOrDefault(j => j.Id == jobId);
+            if (job == null) { throw new BusinessException("Job not found."); }
+            if (job.Status.Kind == "Done") { throw new BusinessException("This job is closed."); }
+            var service = CheckedService(input, job.CustomerId, job.CourierId);
+            if (service.JobType != job.JobType)
+            {
+                throw new BusinessException("The job number shows the job type, so choose a service of the same type.");
+            }
+            var weight = WeightCalculator.Calculate(input.Packages, service.VolumetricDivisor, service.RoundUpToKg);
+
+            var entry = _db.Entry(job);
+            entry.Property(j => j.RowVersion).OriginalValue = rowVersion ?? new byte[8];
+            var oldCourierId = job.CourierId;
+            var oldCod = job.CodAmount;
+            Fill(job, input, service, weight);
+            _db.ChangeTracker.DetectChanges();
+            var changes = EditLabels.Where(l => entry.Property(l.Key).IsModified).Select(l => l.Value).ToList();
+            if (job.CourierId != oldCourierId) { changes.Insert(0, "courier " + CourierName(oldCourierId) + " to " + CourierName(job.CourierId)); }
+            if (job.CodAmount != oldCod) { changes.Insert(0, "COD " + Money(oldCod) + " to " + Money(job.CodAmount)); }
+            if (!SamePackages(job.Packages, input.Packages))
+            {
+                changes.Add("packages");
+                _db.JobPackages.RemoveRange(job.Packages.ToList());
+                AddPackages(job, input.Packages);
+            }
+
+            // Saved even when only the packages changed, so that the row version is always checked.
+            entry.Property(j => j.Contents).IsModified = true;
+            if (changes.Count > 0) { _db.Audit(user.Id, "job.edit", job.JobNumber + ": " + string.Join(", ", changes)); }
+            try { _db.SaveChanges(); }
+            catch (DbUpdateConcurrencyException) { throw new BusinessException("Someone else just updated this job. Open it again and repeat your change."); }
         }
 
         public void UpdateStatus(User user, int jobId, string statusCode, string location, string receivedBy, string note)
@@ -160,6 +194,76 @@ namespace EvokesExpress.Core.Services
                     .Select(e => new TrackingEvent { Text = e.Status.PublicText, HappenedAt = e.HappenedAt, Location = e.Location }).ToList()
             };
         }
+
+        /// <summary>COD and courier are listed separately, with their old and new values.</summary>
+        private static readonly Dictionary<string, string> EditLabels = new Dictionary<string, string>
+        {
+            { "ServiceCode", "service" }, { "CustomerId", "customer" }, { "ShipperName", "shipper name" }, { "Origin", "from" },
+            { "ConsigneeName", "consignee name" }, { "ConsigneePhone", "consignee phone" }, { "ConsigneeAddress", "consignee address" },
+            { "Destination", "to" }, { "Contents", "contents" }
+        };
+
+        /// <summary>The customer and courier already on a job stay valid after they are switched off.</summary>
+        private ServiceType CheckedService(NewJob input, int? currentCustomerId, int? currentCourierId)
+        {
+            var service = _db.ServiceTypes.SingleOrDefault(s => s.Code == input.ServiceCode);
+            if (service == null) { throw new BusinessException("Choose a service."); }
+            if (input.CustomerId != currentCustomerId && !_db.Customers.Any(c => c.Id == input.CustomerId && c.IsActive))
+            {
+                throw new BusinessException("Choose a customer.");
+            }
+            if (input.CourierId.HasValue && input.CourierId != currentCourierId
+                && !_db.Users.Any(u => u.Id == input.CourierId.Value && u.Role == UserLevels.Courier && u.IsActive))
+            {
+                throw new BusinessException("Choose a courier from the list.");
+            }
+            if (input.CodAmount < 0 || input.CodAmount > 9999999999m || decimal.Round(input.CodAmount, 2) != input.CodAmount)
+            {
+                throw new BusinessException("Enter COD as an amount, such as 4500.00.");
+            }
+            if (service.JobType == "O" && input.CodAmount > 0) { throw new BusinessException("COD is not available for outbound jobs."); }
+            return service;
+        }
+
+        private static void Fill(Job job, NewJob input, ServiceType service, WeightResult weight)
+        {
+            job.ServiceCode = service.Code;
+            job.CustomerId = input.CustomerId;
+            job.CourierId = input.CourierId;
+            job.ShipperName = Text(input.ShipperName, "Shipper name", 150);
+            job.Origin = Text(input.Origin, "From", 80);
+            job.ConsigneeName = Text(input.ConsigneeName, "Consignee name", 150);
+            job.ConsigneePhone = Text(input.ConsigneePhone, "Consignee phone", 40);
+            job.ConsigneeAddress = Text(input.ConsigneeAddress, "Consignee address", 255);
+            job.Destination = Text(input.Destination, "To", 80);
+            job.Contents = Text(input.Contents, "Contents", 200);
+            job.CodAmount = input.CodAmount;
+            job.Pieces = weight.Pieces;
+            job.ActualKg = weight.ActualKg;
+            job.VolumetricKg = weight.VolumetricKg;
+            job.ChargeableKg = weight.ChargeableKg;
+        }
+
+        private static void AddPackages(Job job, IEnumerable<PackageInput> packages)
+        {
+            foreach (var p in packages)
+            {
+                job.Packages.Add(new JobPackage { Quantity = p.Quantity, LengthCm = p.LengthCm, WidthCm = p.WidthCm, HeightCm = p.HeightCm, WeightKg = p.WeightKg });
+            }
+        }
+
+        private static bool SamePackages(IEnumerable<JobPackage> saved, IEnumerable<PackageInput> input)
+        {
+            return saved.OrderBy(p => p.Id).Select(p => Tuple.Create(p.Quantity, p.LengthCm, p.WidthCm, p.HeightCm, p.WeightKg))
+                .SequenceEqual(input.Select(p => Tuple.Create(p.Quantity, p.LengthCm, p.WidthCm, p.HeightCm, p.WeightKg)));
+        }
+
+        private string CourierName(int? id)
+        {
+            return id.HasValue ? _db.Users.Where(u => u.Id == id.Value).Select(u => u.Username).Single() : "none";
+        }
+
+        private static string Money(decimal amount) { return amount.ToString("0.00", CultureInfo.InvariantCulture); }
 
         /// <summary>The lock is held until the transaction ends, so two bookings cannot share a number.</summary>
         private string NextNumber(string series)

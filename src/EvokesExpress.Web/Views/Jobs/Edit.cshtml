@@ -1,0 +1,9 @@
+@model JobEditModel
+@{ ViewBag.Title = "Edit " + ViewBag.JobNumber; }
+<form method="post">
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.RowVersion)
+    @Html.Partial("_Fields", Model)
+    <button>Save changes</button>
+    @Html.ActionLink("Cancel", "Details", new { id = Model.Id })
+</form>

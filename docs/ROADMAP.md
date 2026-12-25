@@ -3,7 +3,7 @@
 | Stage | Scope |
 |---|---|
 | 1. Done | Sign-in, user levels, customers, jobs, status, public tracking |
-| 2. Operations | Edit jobs, waybills, labels, airlines, airports, towns, bulk scan, manifests, delivery run sheets, proof-of-delivery signature and photo |
+| 2. Operations | Done: edit jobs, assign couriers, filter jobs. Next: waybills, labels, airlines, airports, towns, bulk scan, manifests, delivery run sheets, proof-of-delivery signature and photo |
 | 3. Billing | Rate cards, quotes, charges, tax and plain invoices, receipts, credit notes, statements, COD |
 | 4. Costs | IOU advances, payment and purchase requests, job costing |
 | 5. Accounts | Ledger, supplier bills, payments, journals, bank reconciliation, financial and VAT reports |

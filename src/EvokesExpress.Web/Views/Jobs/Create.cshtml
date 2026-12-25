@@ -2,41 +2,6 @@
 @{ ViewBag.Title = "New job"; }
 <form method="post">
     @Html.AntiForgeryToken()
-    <section class="card grid">
-        <h2>Booking</h2>
-        <label>Service @Html.DropDownListFor(m => m.ServiceCode, Model.ServiceChoices, "Choose", new { required = "required" })</label>
-        <label>Customer to bill @Html.DropDownListFor(m => m.CustomerId, Model.CustomerChoices, "Choose", new { required = "required" })</label>
-        <label>Courier @Html.DropDownListFor(m => m.CourierId, Model.CourierChoices, "Not assigned")</label>
-    </section>
-    <section class="card grid">
-        <h2>Shipment</h2>
-        <label>Shipper name @Html.TextBoxFor(m => m.ShipperName, new { required = "required" })</label>
-        <label>From (town or airport) @Html.TextBoxFor(m => m.Origin, new { required = "required" })</label>
-        <label>Consignee name @Html.TextBoxFor(m => m.ConsigneeName, new { required = "required" })</label>
-        <label>Consignee phone @Html.TextBoxFor(m => m.ConsigneePhone, new { required = "required", type = "tel" })</label>
-        <label>Consignee address @Html.TextBoxFor(m => m.ConsigneeAddress, new { required = "required" })</label>
-        <label>To (town or airport) @Html.TextBoxFor(m => m.Destination, new { required = "required" })</label>
-        <label>Contents @Html.TextBoxFor(m => m.Contents, new { required = "required" })</label>
-        <label>COD to collect (LKR) @Html.TextBoxFor(m => m.CodAmount, new { inputmode = "decimal" })</label>
-    </section>
-    <section class="card scroll">
-        <h2>Packages</h2>
-        <table>
-            <thead><tr><th>Packages</th><th>Length cm</th><th>Width cm</th><th>Height cm</th><th>Weight each kg</th></tr></thead>
-            <tbody>
-                @for (var i = 0; i < Model.Packages.Count; i++)
-                {
-                    <tr>
-                        <td>@Html.TextBoxFor(m => m.Packages[i].Quantity, new { inputmode = "numeric", aria_label = "Packages, line " + (i + 1) })</td>
-                        <td>@Html.TextBoxFor(m => m.Packages[i].LengthCm, new { inputmode = "decimal", aria_label = "Length, line " + (i + 1) })</td>
-                        <td>@Html.TextBoxFor(m => m.Packages[i].WidthCm, new { inputmode = "decimal", aria_label = "Width, line " + (i + 1) })</td>
-                        <td>@Html.TextBoxFor(m => m.Packages[i].HeightCm, new { inputmode = "decimal", aria_label = "Height, line " + (i + 1) })</td>
-                        <td>@Html.TextBoxFor(m => m.Packages[i].WeightKg, new { inputmode = "decimal", aria_label = "Weight each, line " + (i + 1) })</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-        <small>Leave unused lines blank. Chargeable weight is worked out when you save.</small>
-    </section>
+    @Html.Partial("_Fields", Model)
     <button>Save job</button>
 </form>
