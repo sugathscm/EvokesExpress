@@ -83,9 +83,9 @@ namespace EvokesExpress.Web.Controllers
             return View("Edit", model);
         }
 
-        private static SelectListItem[] Roles()
+        private SelectListItem[] Roles()
         {
-            return UserLevels.All.Select(r => new SelectListItem { Value = r, Text = UserLevels.Label(r) }).ToArray();
+            return Db.UserLevels.AsNoTracking().Select(l => l.Name).OrderBy(n => n).ToList().Select(n => new SelectListItem { Value = n, Text = n }).ToArray();
         }
     }
 }

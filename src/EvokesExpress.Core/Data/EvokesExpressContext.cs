@@ -55,6 +55,13 @@ namespace EvokesExpress.Core.Data
         public DbSet<PaymentMatch> PaymentMatches { get; set; }
         public DbSet<CodCollection> CodCollections { get; set; }
         public DbSet<CodRemittance> CodRemittances { get; set; }
+        public DbSet<UserLevel> UserLevels { get; set; }
+        public DbSet<CostLine> CostLines { get; set; }
+        public DbSet<Iou> Ious { get; set; }
+        public DbSet<IouSettlement> IouSettlements { get; set; }
+        public DbSet<PaymentRequest> PaymentRequests { get; set; }
+        public DbSet<Bill> Bills { get; set; }
+        public DbSet<JobEstimate> JobEstimates { get; set; }
         public DbSet<Account> Accounts { get; set; }
         public DbSet<Journal> Journals { get; set; }
         public DbSet<JournalLine> JournalLines { get; set; }
@@ -119,6 +126,13 @@ namespace EvokesExpress.Core.Data
             modelBuilder.Entity<PaymentMatch>().ToTable("PaymentMatches");
             modelBuilder.Entity<CodCollection>().ToTable("CodCollections");
             modelBuilder.Entity<CodRemittance>().ToTable("CodRemittances");
+            modelBuilder.Entity<UserLevel>().ToTable("UserLevels");
+            modelBuilder.Entity<CostLine>().ToTable("CostLines");
+            modelBuilder.Entity<Iou>().ToTable("Ious");
+            modelBuilder.Entity<IouSettlement>().ToTable("IouSettlements");
+            modelBuilder.Entity<PaymentRequest>().ToTable("PaymentRequests");
+            modelBuilder.Entity<Bill>().ToTable("Bills");
+            modelBuilder.Entity<JobEstimate>().ToTable("JobEstimates");
             modelBuilder.Entity<Account>().ToTable("Accounts");
             modelBuilder.Entity<Journal>().ToTable("Journals");
             modelBuilder.Entity<JournalLine>().ToTable("JournalLines");

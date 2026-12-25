@@ -1,0 +1,20 @@
+@model BillFormModel
+@{ ViewBag.Title = "New supplier bill"; }
+<p>Put a job number on a line to add the cost to that job. For a balance from your old system, use the "Opening balance" cost.</p>
+<form method="post" action="@Url.Action("New", new { id = "" })">
+    @Html.AntiForgeryToken()
+    <section class="card grid">
+        <label>Supplier or agent @Html.DropDownListFor(m => m.Input.PartyId, Model.Suppliers, "Choose", new { required = "required" })</label>
+        <label>Supplier's bill number @Html.TextBoxFor(m => m.Input.SupplierNumber, new { maxlength = 40, required = "required" })</label>
+        <label>Bill date <input type="date" name="Input.Date" value="@(Model.Input.Date.HasValue ? Model.Input.Date.Value.ToString("yyyy-MM-dd") : "")" required></label>
+        <label>Due date <input type="date" name="Input.DueDate" value="@(Model.Input.DueDate.HasValue ? Model.Input.DueDate.Value.ToString("yyyy-MM-dd") : "")"><small>Leave blank to use the supplier's credit days.</small></label>
+        <label>Currency @Html.DropDownListFor(m => m.Input.Currency, Model.Currencies)</label>
+        <label>Exchange rate @Html.TextBoxFor(m => m.Input.ExchangeRate, new { inputmode = "decimal" })<small>Leave blank to use the saved rate.</small></label>
+        <label>Branch @Html.DropDownListFor(m => m.Input.BranchId, Model.Branches)</label>
+        <label>Notes @Html.TextBoxFor(m => m.Input.Notes, new { maxlength = 255 })</label>
+    </section>
+    <section class="card scroll">
+        @Html.Partial("_CostLines", Model.Lines)
+        <div class="actions"><button>Save bill</button><button class="secondary" name="more" value="1" formnovalidate>Add lines</button></div>
+    </section>
+</form>

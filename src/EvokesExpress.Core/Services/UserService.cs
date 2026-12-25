@@ -32,12 +32,12 @@ namespace EvokesExpress.Core.Services
             fullName = (fullName ?? "").Trim();
             if (!Regex.IsMatch(username, @"\A(?=.{3,50}\z)[a-z0-9._+-]+(@[a-z0-9-]+(\.[a-z0-9-]+)+)?\z")) { throw new BusinessException("Use an email address, or 3 to 50 letters or numbers, as the username."); }
             if (fullName.Length == 0 || fullName.Length > 120) { throw new BusinessException("Enter the full name."); }
-            if (role == null || !UserLevels.All.Contains(role)) { throw new BusinessException("Choose a user level."); }
+            if (!_db.UserLevels.Any(l => l.Name == role)) { throw new BusinessException("Choose a user level."); }
             CheckStrength(password);
             if (_db.Users.Any(u => u.Username == username)) { throw new BusinessException("That username is taken."); }
             var user = new User
             {
-                Username = username, FullName = fullName, Role = role, PasswordHash = PasswordHasher.Hash(password),
+                Username = username, FullName = fullName, Role = role, Level = _db.UserLevels.Single(l => l.Name == role), PasswordHash = PasswordHasher.Hash(password),
                 SecurityStamp = NewStamp(), MustChangePassword = mustChange, IsActive = true, CreatedAt = Clock.Now
             };
             _db.Users.Add(user);
@@ -92,7 +92,7 @@ namespace EvokesExpress.Core.Services
             if (user == null) { throw new BusinessException("User not found."); }
             fullName = (fullName ?? "").Trim();
             if (fullName.Length == 0 || fullName.Length > 120) { throw new BusinessException("Enter the full name."); }
-            if (role == null || !UserLevels.All.Contains(role)) { throw new BusinessException("Choose a user level."); }
+            if (!_db.UserLevels.Any(l => l.Name == role)) { throw new BusinessException("Choose a user level."); }
             if (actor.Id == userId && role != user.Role) { throw new BusinessException("You cannot change your own user level."); }
             if (actor.Id == userId && !string.IsNullOrEmpty(newPassword)) { throw new BusinessException("Use Change password for your own password."); }
             if (branchId != user.BranchId && branchId.HasValue && !_db.Branches.Any(b => b.Id == branchId && b.IsActive)) { throw new BusinessException("Choose a branch from the list."); }

@@ -7,7 +7,7 @@
     @if (Model.IsSelf)
     {
         @Html.HiddenFor(m => m.Role)
-        <label>User level <input value="@UserLevels.Label(Model.Role)" disabled><small>Another administrator can change this.</small></label>
+        <label>User level <input value="@Model.Role" disabled><small>Another administrator can change this.</small></label>
     }
     else
     {

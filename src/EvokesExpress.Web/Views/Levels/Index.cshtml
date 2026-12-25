@@ -1,0 +1,22 @@
+@model IList<UserLevel>
+@{
+    ViewBag.Title = "User levels";
+    var users = (IDictionary<string, int>)ViewBag.Users;
+}
+@section Actions {
+    @Html.ActionLink("New level", "New", new { id = "" }, new { @class = "button" })
+}
+<div class="card scroll">
+    <table>
+        <thead><tr><th>Level</th><th>What it is for</th><th class="n">Active users</th><th class="n">Approval limit (LKR)</th></tr></thead>
+        <tbody>
+            @foreach (var l in Model)
+            {
+                var isAdmin = l.Name == UserLevels.Administrator;
+                <tr><td>@if (isAdmin) {<b>@l.Name</b>} else {@Html.ActionLink(l.Name, "Edit", new { id = "", name = l.Name })}</td><td>@l.Description</td><td class="n">@(users.ContainsKey(l.Name) ? users[l.Name] : 0)</td>
+                    <td class="n">@(isAdmin ? "No limit" : l.Permissions.Split(' ').Contains("ApproveRequests") ? l.ApprovalLimit.ToString("N2") : "Cannot approve")</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<p>Nobody can approve their own request, administrators included.</p>

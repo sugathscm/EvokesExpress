@@ -1,0 +1,39 @@
+@model IouListModel
+@{ ViewBag.Title = "Cash advances (IOU)"; }
+@section Actions {
+    @if (UserLevels.Can((User)ViewBag.CurrentUser, Permission.RequestMoney))
+    {
+        @Html.ActionLink("Ask for cash", "New", new { id = "" }, new { @class = "button" })
+    }
+    @Html.ActionLink("Export CSV", "Export", new { id = "", search = Model.Search, state = Model.State, from = Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : null, to = Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : null }, new { @class = "button secondary" })
+}
+<p>Cash that staff still hold: <b>LKR @Model.WithStaff.ToString("N2")</b></p>
+<form class="card bar" action="@Url.Action("Index")">
+    <label>Search <input name="Search" value="@Model.Search" placeholder="Number or name"></label>
+    <label>State @Html.DropDownList("State", new SelectList(new[] { "Waiting", "Approved", "Issued", "Overdue", "Settled", "Rejected", "Cancelled" }, Model.State), "All")</label>
+    <label>From <input type="date" name="From" value="@(Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : "")"></label>
+    <label>To <input type="date" name="To" value="@(Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : "")"></label>
+    <button>Show</button>
+</form>
+<div class="card scroll">
+    @if (Model.Rows.Count == 0)
+    {
+        <p>Nothing found.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>IOU</th><th>Requested</th><th>Held by</th><th>Purpose</th><th class="n">Amount (LKR)</th><th class="n">Balance</th><th>Settle by</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var x in Model.Rows)
+                {
+                    <tr><td class="nowrap">@Html.ActionLink(x.Number, "Details", new { id = x.Id })</td><td class="nowrap">@x.RequestedAt.ToString("dd MMM yyyy")</td><td>@x.Holder.FullName</td><td>@x.Purpose<small>@(x.Job == null ? "" : x.Job.JobNumber)</small></td><td class="n">@x.Amount.ToString("N2")</td><td class="n">@x.Balance.ToString("N2")</td><td class="nowrap">@x.SettleBy.ToString("dd MMM yyyy")</td><td>@Html.Partial("_State", x.Status == "Issued" && x.SettleBy < Clock.Now.Date ? "Overdue" : x.Status)</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (Model.IsCut)
+    {
+        <p>Only the latest @Model.Rows.Count are shown. Search, or choose dates.</p>
+    }
+</div>

@@ -1,0 +1,11 @@
+@model IouFormModel
+@{ ViewBag.Title = "Ask for cash"; }
+<form method="post" class="card grid" action="@Url.Action("New", new { id = "" })">
+    @Html.AntiForgeryToken()
+    <label>Who receives the cash @Html.DropDownListFor(m => m.Input.HolderId, Model.Holders, "Choose", new { required = "required" })</label>
+    <label>Amount (LKR) <input name="Input.Amount" value="@(Model.Input.Amount == 0 ? "" : Model.Input.Amount.ToString("0.00"))" inputmode="decimal" required></label>
+    <label>Purpose @Html.TextBoxFor(m => m.Input.Purpose, new { maxlength = 150, required = "required" })</label>
+    <label>Job number @Html.TextBoxFor(m => m.Input.JobNumber, new { maxlength = 30 })<small>Leave blank if it is not for a job.</small></label>
+    <label>Settle by <input type="date" name="Input.SettleBy" value="@(Model.Input.SettleBy.HasValue ? Model.Input.SettleBy.Value.ToString("yyyy-MM-dd") : "")" required><small>The day the bills and balance are handed in.</small></label>
+    <button>Send for approval</button>
+</form>

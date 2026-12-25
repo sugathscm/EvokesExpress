@@ -1,0 +1,20 @@
+@model List<CostLineInput>
+@{ var costs = (IEnumerable<CostChoice>)ViewBag.Costs; }
+<table>
+    <thead><tr><th>Cost</th><th>Job</th><th>Description</th><th>Quantity</th><th>Price each</th><th>VAT amount</th></tr></thead>
+    <tbody>
+        @for (var i = 0; i < Model.Count; i++)
+        {
+            var line = "Lines[" + i + "].";
+            var x = Model[i];
+            <tr>
+                <td>@Html.DropDownList(line + "Cost", new SelectList(costs, "Key", "Name", "Group", (object)x.Cost), "Choose", new { aria_label = "Cost, line " + (i + 1) })</td>
+                <td><input name="@(line)JobNumber" value="@x.JobNumber" maxlength="30" aria-label="Job number, line @(i + 1)"></td>
+                <td><input name="@(line)Description" value="@x.Description" maxlength="150" aria-label="Description, line @(i + 1)"></td>
+                <td><input name="@(line)Quantity" value="@(x.Quantity.HasValue ? x.Quantity.Value.ToString("0.###") : "")" inputmode="decimal" placeholder="1" aria-label="Quantity, line @(i + 1)"></td>
+                <td><input name="@(line)UnitPrice" value="@(x.UnitPrice.HasValue ? x.UnitPrice.Value.ToString("0.00") : "")" inputmode="decimal" aria-label="Price each, line @(i + 1)"></td>
+                <td><input name="@(line)Vat" value="@(x.Vat.HasValue ? x.Vat.Value.ToString("0.00") : "")" inputmode="decimal" aria-label="VAT amount, line @(i + 1)"></td>
+            </tr>
+        }
+    </tbody>
+</table>

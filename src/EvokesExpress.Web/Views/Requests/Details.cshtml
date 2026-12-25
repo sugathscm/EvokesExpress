@@ -1,0 +1,88 @@
+@model RequestModel
+@{
+    var x = Model.Request;
+    var me = (User)ViewBag.CurrentUser;
+    var pays = UserLevels.Can(me, Permission.PayRequests);
+    ViewBag.Title = x.Number;
+}
+@section Actions {
+    @Html.ActionLink("Print", "Print", new { id = x.Id }, new { @class = "button secondary" })
+}
+<section class="card">
+    <p>@Html.Partial("_State", x.Status)</p>
+    <dl>
+        <dt>Total</dt><dd><b>@x.Currency @x.Total.ToString("N2")</b>@if (x.Currency != "LKR") {<small>LKR @x.TotalLkr.ToString("N2") at @x.ExchangeRate.ToString("0.######")</small>}</dd>
+        <dt>Type</dt><dd>@(x.IsPurchase ? "Purchase request" : "Payment request")</dd>
+        <dt>Pay to</dt><dd>@x.PayTo</dd>
+        <dt>Purpose</dt><dd>@x.Purpose</dd>
+        @if (x.NeededBy.HasValue)
+        {
+            <dt>Needed by</dt><dd>@x.NeededBy.Value.ToString("dd MMM yyyy")</dd>
+        }
+        <dt>Requested by</dt><dd>@x.RequestedBy.FullName, @x.RequestedAt.ToString("dd MMM yyyy")</dd>
+        @if (x.DecidedBy != null)
+        {
+            <dt>@(x.Status == "Rejected" ? "Rejected by" : "Approved by")</dt><dd>@x.DecidedBy.FullName, @x.DecidedAt.Value.ToString("dd MMM yyyy, HH:mm")<small>@x.DecisionNote</small></dd>
+        }
+        @if (x.PaidOn.HasValue)
+        {
+            <dt>Paid</dt><dd>@x.PaidOn.Value.ToString("dd MMM yyyy"), from @x.PaidAccount.Name<small>@x.PaidReference</small></dd>
+        }
+        @if (Model.Bill != null)
+        {
+            <dt>Bill</dt><dd>@if (UserLevels.Can(me, Permission.SeePayables)) {@Html.ActionLink(Model.Bill.Number, "Details", "Bills", new { id = Model.Bill.Id }, null)} else {<span>@Model.Bill.Number</span>}</dd>
+        }
+    </dl>
+</section>
+<section class="card scroll">@Html.Partial("_CostRows", x.Lines)</section>
+@{
+    if (Model.Request.Status == "Waiting" && UserLevels.Can(me, Permission.ApproveRequests) && x.RequestedById != me.Id)
+    {
+        using (Html.BeginForm("Decide", null, new { id = x.Id }, FormMethod.Post, new { @class = "card bar" }))
+        {
+            @Html.AntiForgeryToken()
+            <label>Note <input name="note" maxlength="150"><small>Needed when you reject.</small></label>
+            <button name="decision" value="approve">Approve</button>
+            <button name="decision" value="reject" class="secondary">Reject</button>
+        }
+    }
+    if (x.Status == "Approved" && pays)
+    {
+        using (Html.BeginForm("Pay", null, new { id = x.Id }, FormMethod.Post, new { @class = "card bar" }))
+        {
+            @Html.AntiForgeryToken()
+            <label>Date <input type="date" name="date" value="@Clock.Now.ToString("yyyy-MM-dd")" required></label>
+            <label>Paid from @Html.DropDownList("accountCode", Model.AccountChoices, "Choose", new { required = "required" })</label>
+            <label>Cheque or bank reference <input name="reference" maxlength="60"></label>
+            <button>Pay now</button>
+        }
+    }
+    if (x.Status == "Approved" && x.PartyId.HasValue && UserLevels.Can(me, Permission.EditPayables))
+    {
+        using (Html.BeginForm("ToBill", null, new { id = x.Id }, FormMethod.Post, new { @class = "card bar" }))
+        {
+            @Html.AntiForgeryToken()
+            <label>Supplier's bill number <input name="supplierNumber" maxlength="40" required></label>
+            <label>Bill date <input type="date" name="date" value="@Clock.Now.ToString("yyyy-MM-dd")" required></label>
+            <label>Due date <input type="date" name="dueDate"><small>Blank uses the credit days.</small></label>
+            <button class="secondary">Save as a bill to pay later</button>
+        }
+    }
+    if (x.Status == "Paid" && pays)
+    {
+        using (Html.BeginForm("UndoPay", null, new { id = x.Id }, FormMethod.Post, new { @class = "card bar" }))
+        {
+            @Html.AntiForgeryToken()
+            <label>Reason for undoing the payment <input name="reason" maxlength="150" required></label>
+            <button class="secondary">Undo payment</button>
+        }
+    }
+    if ((x.Status == "Waiting" || x.Status == "Approved") && (x.RequestedById == me.Id || pays))
+    {
+        using (Html.BeginForm("Cancel", null, new { id = x.Id }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <p><button class="secondary">Cancel this request</button></p>
+        }
+    }
+}

@@ -13,7 +13,7 @@
             @foreach (var u in Model)
             {
                 <tr>
-                    <td>@u.Username</td><td>@u.FullName</td><td>@UserLevels.Label(u.Role)</td><td>@(u.Branch == null ? "" : u.Branch.Name)</td><td>@(u.IsActive ? "Yes" : "No")</td>
+                    <td>@u.Username</td><td>@u.FullName</td><td>@u.Role</td><td>@(u.Branch == null ? "" : u.Branch.Name)</td><td>@(u.IsActive ? "Yes" : "No")</td>
                     <td>@Html.ActionLink("Edit", "Edit", new { id = u.Id }, new { aria_label = "Edit " + u.Username })</td>
                     <td>
                         @if (u.Id != me.Id)

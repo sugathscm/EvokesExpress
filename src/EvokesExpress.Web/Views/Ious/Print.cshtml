@@ -1,0 +1,19 @@
+@model Iou
+@{
+    Layout = "~/Views/Shared/_Print.cshtml";
+    ViewBag.Paper = "document";
+    var company = (CompanySettings)ViewBag.Company;
+    ViewBag.Title = Model.Number;
+    ViewBag.Back = Url.Action("Details", new { id = Model.Id });
+}
+<div class="paper">
+    <div class="top">
+        <div><h2>@company.CompanyName</h2><p>@company.Address</p><p>@company.Phone</p></div>
+        <div class="right"><h1>IOU</h1><p><b>@Model.Number</b></p><p>@Model.RequestedAt.ToString("dd MMM yyyy")</p><p>@Model.Status</p></div>
+    </div>
+    <p>I, <b>@Model.Holder.FullName</b>, @(Model.IssuedOn.HasValue ? "received" : "ask to receive") from the company the sum of</p>
+    <p class="gap"><b>LKR @Model.Amount.ToString("N2")</b></p>
+    <p><i>@MoneyWords.Write(Model.Amount, "LKR")</i></p>
+    <p class="gap">for @Model.Purpose@(Model.Job == null ? "" : ", job " + Model.Job.JobNumber). I will hand in the bills and the balance by <b>@Model.SettleBy.ToString("dd MMM yyyy")</b>.</p>
+    <div class="top foot"><div class="sign">Received by</div><div class="sign">Approved by @(Model.DecidedBy == null || Model.Status == "Rejected" ? "" : Model.DecidedBy.FullName)</div><div class="sign">Cashier</div></div>
+</div>

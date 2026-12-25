@@ -1,0 +1,19 @@
+@model RequestFormModel
+@{ ViewBag.Title = "New request"; }
+<form method="post" action="@Url.Action("New", new { id = "" })">
+    @Html.AntiForgeryToken()
+    <section class="card grid">
+        <label>Type @Html.DropDownList("Input.IsPurchase", new[] { new SelectListItem { Value = "false", Text = "Payment request", Selected = !Model.Input.IsPurchase }, new SelectListItem { Value = "true", Text = "Purchase request", Selected = Model.Input.IsPurchase } })</label>
+        <label>Supplier or agent @Html.DropDownListFor(m => m.Input.PartyId, Model.Suppliers, "Choose")</label>
+        <label>Or pay to @Html.TextBoxFor(m => m.Input.PayTo, new { maxlength = 150 })<small>For a one-off payee, such as Sri Lanka Customs.</small></label>
+        <label>Purpose @Html.TextBoxFor(m => m.Input.Purpose, new { maxlength = 150, required = "required" })</label>
+        <label>Needed by <input type="date" name="Input.NeededBy" value="@(Model.Input.NeededBy.HasValue ? Model.Input.NeededBy.Value.ToString("yyyy-MM-dd") : "")"></label>
+        <label>Currency @Html.DropDownListFor(m => m.Input.Currency, Model.Currencies)</label>
+        <label>Exchange rate @Html.TextBoxFor(m => m.Input.ExchangeRate, new { inputmode = "decimal" })<small>Leave blank to use the saved rate.</small></label>
+        <label>Branch @Html.DropDownListFor(m => m.Input.BranchId, Model.Branches)</label>
+    </section>
+    <section class="card scroll">
+        @Html.Partial("_CostLines", Model.Lines)
+        <div class="actions"><button>Send for approval</button><button class="secondary" name="more" value="1" formnovalidate>Add lines</button></div>
+    </section>
+</form>

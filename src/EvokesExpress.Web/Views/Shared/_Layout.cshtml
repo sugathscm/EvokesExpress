@@ -6,7 +6,7 @@
     var action = Convert.ToString(ViewContext.RouteData.Values["action"]);
     var page = Menu.Current(controller, action, Convert.ToString(ViewContext.RouteData.Values["id"]));
     var group = controller == "Account" ? "Account" : page == null ? "Evokes One" : page.Group.Length == 0 ? page.Text : page.Group;
-    var detail = controller == "Overview" && user != null ? UserLevels.Label(user.Role) : page == null || page.Group.Length == 0 ? null : page.Text;
+    var detail = controller == "Overview" && user != null ? user.Role : page == null || page.Group.Length == 0 ? null : page.Text;
     var jobs = controller == "Jobs";
 }
 @helper Icon(string path, string name)
@@ -42,9 +42,9 @@
         @if (user != null)
         {
             <details class="eo-profile">
-                <summary aria-label="Account for @user.FullName, @UserLevels.Label(user.Role)">
+                <summary aria-label="Account for @user.FullName, @user.Role">
                     <b>@string.Concat(user.FullName.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])))</b>
-                    <span>@user.FullName<small>@UserLevels.Label(user.Role)</small></span>
+                    <span>@user.FullName<small>@user.Role</small></span>
                     @Icon("M6 9l6 6 6-6", "eo-down")
                 </summary>
                 <div>

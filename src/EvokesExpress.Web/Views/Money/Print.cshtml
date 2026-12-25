@@ -20,7 +20,7 @@
     <table class="lines">
         <thead><tr><th>Document</th><th class="n">Amount (@Model.Currency)</th></tr></thead>
         <tbody>
-            @foreach (var m in Model.Matches) {<tr><td>@m.Invoice.Number</td><td class="n">@m.Amount.ToString("N2")</td></tr>}
+            @foreach (var m in Model.Matches) {<tr><td>@m.Document.Number@(m.Bill == null ? "" : ", " + m.Bill.SupplierNumber)</td><td class="n">@m.Amount.ToString("N2")</td></tr>}
             @if (Model.Unmatched > 0) {<tr><td>On account</td><td class="n">@Model.Unmatched.ToString("N2")</td></tr>}
             @if (Model.TaxWithheld > 0) {<tr><td>Less withholding tax</td><td class="n">-@Model.TaxWithheld.ToString("N2")</td></tr>}
         </tbody>

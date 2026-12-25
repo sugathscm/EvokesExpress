@@ -1,0 +1,27 @@
+@model PaymentRequest
+@{
+    Layout = "~/Views/Shared/_Print.cshtml";
+    ViewBag.Paper = "document";
+    var company = (CompanySettings)ViewBag.Company;
+    ViewBag.Title = Model.Number;
+    ViewBag.Back = Url.Action("Details", new { id = Model.Id });
+}
+<div class="paper">
+    <div class="top">
+        <div><h2>@company.CompanyName</h2><p>@company.Address</p><p>@company.Phone</p></div>
+        <div class="right"><h1>@(Model.Status == "Paid" ? "PAYMENT VOUCHER" : Model.IsPurchase ? "PURCHASE REQUEST" : "PAYMENT REQUEST")</h1><p><b>@Model.Number</b></p><p>@Model.RequestedAt.ToString("dd MMM yyyy")</p><p>@Model.Status</p></div>
+    </div>
+    <p>Pay to <b>@Model.PayTo</b></p>
+    <p>For: @Model.Purpose</p>
+    <table class="lines">
+        <thead><tr><th>Job</th><th>Description</th><th class="n">Quantity</th><th class="n">Price each</th><th class="n">Amount (@Model.Currency)</th></tr></thead>
+        <tbody>@foreach (var l in Model.Lines.OrderBy(x => x.Id)) {<tr><td>@(l.Job == null ? "" : l.Job.JobNumber)</td><td>@l.Description</td><td class="n">@l.Quantity.ToString("0.###")</td><td class="n">@l.UnitPrice.ToString("N2")</td><td class="n">@l.Net.ToString("N2")</td></tr>}</tbody>
+        <tfoot>
+            @if (Model.Vat > 0) {<tr><td colspan="4" class="n">VAT</td><td class="n">@Model.Vat.ToString("N2")</td></tr>}
+            <tr class="sum"><td colspan="4" class="n">Total (@Model.Currency)</td><td class="n">@Model.Total.ToString("N2")</td></tr>
+        </tfoot>
+    </table>
+    <p><i>@MoneyWords.Write(Model.Total, Model.Currency)</i></p>
+    @if (Model.PaidOn.HasValue) {<p class="gap">Paid @Model.PaidOn.Value.ToString("dd MMM yyyy") from @Model.PaidAccount.Name@(Model.PaidReference == null ? "" : ", " + Model.PaidReference)</p>}
+    <div class="top foot"><div class="sign">Requested by @Model.RequestedBy.FullName</div><div class="sign">Approved by @(Model.DecidedBy == null || Model.Status == "Rejected" ? "" : Model.DecidedBy.FullName)</div><div class="sign">Received by</div></div>
+</div>

@@ -16,7 +16,7 @@ namespace EvokesExpress.Tests
         private const string Password = "Password-123";
         private static readonly string Server = Environment.GetEnvironmentVariable("TEST_SQL_SERVER") ?? @"(localdb)\MSSQLLocalDB";
         private static readonly string Name = "EvokesExpressTest_" + Guid.NewGuid().ToString("N");
-        private static User _admin, _operations, _accountant, _rider, _otherRider;
+        private static User _admin, _operations, _accountant, _manager, _rider, _otherRider;
         private static int _customerId;
         private EvokesExpressContext _db;
 
@@ -47,6 +47,7 @@ namespace EvokesExpress.Tests
                 _admin = users.CreateFirstAdministrator("admin", "Admin", Password);
                 _operations = users.Create(_admin, "ops1", "Operations", "Operations", Password);
                 _accountant = users.Create(_admin, "acc1", "Accounts", "Accountant", Password);
+                _manager = users.Create(_admin, "mgr1", "Manager", "Manager", Password);
                 _rider = users.Create(_admin, "rider1", "Rider One", UserLevels.Courier, Password);
                 _otherRider = users.Create(_admin, "rider2", "Rider Two", UserLevels.Courier, Password);
                 var customer = new Customer { Name = "Test Store", Code = "TEST", CountryCode = "LK", BillingCurrency = "LKR", BillingModel = "Credit", IsCustomer = true, IsActive = true, CreatedAt = Clock.Now };
@@ -730,6 +731,152 @@ namespace EvokesExpress.Tests
             cod.UndoCollect(_accountant, cash, "Entered twice");
             Assert.AreEqual(0m, Owes(customer, "2020"));
             Assert.IsTrue(cod.ToCollect().Any(j => j.Id == job.Id));
+        }
+
+        private static CostLineInput[] Costs(string cost, decimal price, decimal vat = 0, string job = null) { return new[] { new CostLineInput(), new CostLineInput { Cost = cost, UnitPrice = price, Vat = vat, JobNumber = job } }; }
+
+        private Customer NewSupplier(string name)
+        {
+            var supplier = NewCustomer(name);
+            supplier.IsCustomer = false;
+            supplier.IsSupplier = true;
+            _db.SaveChanges();
+            return supplier;
+        }
+
+        /// <summary>What the ledger says an account holds.</summary>
+        private decimal Balance(string account, Func<JournalLine, bool> which) { return _db.JournalLines.AsNoTracking().Where(l => l.AccountCode == account).ToList().Where(which).Sum(l => l.Debit - l.Credit); }
+
+        [TestMethod]
+        public void Cash_advances_are_approved_by_someone_else_and_settled()
+        {
+            var ious = new IouService(_db);
+            var job = JobFor(NewCustomer("Costs one"));
+            var input = new IouInput { HolderId = _operations.Id, Amount = 10000, Purpose = "Airport handling", JobNumber = job.JobNumber, SettleBy = Clock.Now.Date.AddDays(2) };
+            Refused(() => ious.Request(_rider, input));
+            var iou = ious.Request(_operations, input);
+            Refused(() => ious.Decide(_operations, iou.Id, true, null)); // has no approval
+            Refused(() => ious.Decide(_accountant, iou.Id, true, null));
+            Refused(() => ious.Issue(_accountant, iou.Id, Clock.Now, "1020")); // not approved yet
+            Refused(() => ious.Decide(_manager, iou.Id, false, "no")); // a rejection needs a reason
+            ious.Decide(_manager, iou.Id, true, null);
+            Refused(() => ious.Decide(_manager, iou.Id, true, null)); // only once
+            ious.Issue(_accountant, iou.Id, Clock.Now, "1020");
+            Func<decimal> held = () => Balance(Accounts.StaffAdvances, l => l.UserId == _operations.Id);
+            Assert.AreEqual(10000m, held());
+            Refused(() => ious.Cancel(_operations, iou.Id));
+            Refused(() => ious.Settle(_accountant, iou.Id, Clock.Now, Costs("C:HANDLE", 4000, 0, job.JobNumber), 7000, "1020")); // more than the balance
+            var first = ious.Settle(_accountant, iou.Id, Clock.Now, Costs("C:HANDLE", 4000, 0, job.JobNumber), 1000, "1020");
+            Assert.AreEqual(5000m, held());
+            ious.VoidSettlement(_accountant, first.Id, "Wrong job number");
+            Assert.AreEqual(10000m, held());
+            ious.Settle(_accountant, iou.Id, Clock.Now, Costs("C:HANDLE", 12500, 0, job.JobNumber), 0, "1020"); // 2,500 is paid back
+            Assert.AreEqual(0m, held());
+            Assert.AreEqual("Settled", _db.Ious.AsNoTracking().Single(i => i.Id == iou.Id).Status);
+            Assert.AreEqual(12500m, new CostingService(_db).Rows(_accountant, _db.Jobs.Where(j => j.Id == job.Id)).Single().Cost);
+            Refused(() => ious.Settle(_accountant, iou.Id, Clock.Now, Costs("C:HANDLE", 1), 0, "1020"));
+        }
+
+        [TestMethod]
+        public void Nobody_approves_their_own_request_or_above_their_limit()
+        {
+            var ious = new IouService(_db);
+            var requests = new RequestService(_db);
+            var input = new IouInput { HolderId = _admin.Id, Amount = 100, Purpose = "Van fuel", SettleBy = Clock.Now.Date };
+            var forAdmin = ious.Request(_operations, input);
+            Refused(() => ious.Decide(_admin, forAdmin.Id, true, null)); // the administrator would receive the cash
+            input.HolderId = _operations.Id;
+            var byAdmin = ious.Request(_admin, input);
+            Refused(() => ious.Decide(_admin, byAdmin.Id, true, null));
+            Refused(() => ious.Decide(_admin, byAdmin.Id, false, "Changed my mind"));
+            ious.Cancel(_admin, byAdmin.Id);
+
+            var big = requests.Add(_operations, new RequestInput { PayTo = "Landlord", Purpose = "Rent", Currency = "LKR" }, Costs("A:6030", 100000.01m));
+            Refused(() => requests.Decide(_manager, big.Id, true, null)); // the limit is 100,000
+            requests.Decide(_admin, big.Id, true, null);
+            var own = requests.Add(_admin, new RequestInput { PayTo = "Landlord", Purpose = "Rent", Currency = "LKR" }, Costs("A:6030", 1));
+            Refused(() => requests.Decide(_admin, own.Id, true, null));
+            Assert.IsFalse(requests.For(_operations).Any(r => r.Id == own.Id)); // people without the permission see only their own
+        }
+
+        [TestMethod]
+        public void Requests_are_paid_or_become_bills()
+        {
+            RegisterForTax();
+            var requests = new RequestService(_db);
+            var bills = new BillService(_db);
+            var supplier = NewSupplier("Costs two");
+            var input = new RequestInput { PartyId = supplier.Id, Purpose = "Label rolls", Currency = "LKR" };
+            Refused(() => requests.Add(_operations, new RequestInput { PartyId = supplier.Id, PayTo = "Someone", Purpose = "Label rolls", Currency = "LKR" }, Costs("C:PACK", 100)));
+            Refused(() => requests.Add(_operations, input, Costs("A:1200", 100))); // only documents change receivables
+            Refused(() => requests.Add(_operations, input, Costs("C:PACK", 100, 0, "NO-SUCH-JOB")));
+            var request = requests.Add(_operations, input, Costs("C:PACK", 1000, 180));
+            Assert.AreEqual(1180m, request.TotalLkr);
+            Refused(() => requests.Pay(_accountant, request.Id, Clock.Now, "1110", null));
+            requests.Decide(_manager, request.Id, true, null);
+            requests.Pay(_accountant, request.Id, Clock.Now, "1110", "CHQ 1");
+            Assert.AreEqual(180m, Balance(Accounts.InputVat, l => l.CustomerId == supplier.Id));
+            Refused(() => bills.FromRequest(_accountant, request.Id, "A1", null, null)); // already paid
+            requests.UndoPay(_accountant, request.Id, "Cheque was cancelled");
+            Assert.AreEqual(0m, Balance("1110", l => l.CustomerId == supplier.Id));
+            var bill = bills.FromRequest(_accountant, request.Id, "A1", null, null);
+            Assert.AreEqual(-1180m, Balance(Accounts.Payables, l => l.CustomerId == supplier.Id));
+            Refused(() => requests.Pay(_accountant, request.Id, Clock.Now, "1110", null));
+            bills.Void(_accountant, bill.Id, "Entered too early");
+            Assert.AreEqual("Approved", _db.PaymentRequests.AsNoTracking().Single(r => r.Id == request.Id).Status);
+            bills.FromRequest(_accountant, request.Id, "A1", null, null); // a void bill does not block its number
+        }
+
+        [TestMethod]
+        public void Bills_are_paid_and_cost_their_jobs()
+        {
+            RegisterForTax();
+            var bills = new BillService(_db);
+            var payments = new PaymentService(_db);
+            var supplier = NewSupplier("Costs three");
+            var job = JobFor(NewCustomer("Costs four"), Charge("HANDLE", 5000));
+            var input = new BillInput { PartyId = supplier.Id, SupplierNumber = "INV-9", Currency = "USD", ExchangeRate = 300.123456m };
+            Refused(() => bills.Add(_operations, input, Costs("C:FRT-OUT", 10)));
+            var bill = bills.Add(_accountant, input, Costs("C:FRT-OUT", 10.01m, 0, job.JobNumber));
+            Refused(() => bills.Add(_accountant, input, Costs("C:FRT-OUT", 10.01m))); // same number again
+            Assert.AreEqual(Clock.Now.Date.AddDays(30), bill.DueOn);
+            var money = new PaymentInput { PartyId = supplier.Id, Currency = "USD", ExchangeRate = 310, Amount = 9, TaxWithheld = 1.01m, AccountCode = "1120", Method = "Bank transfer" };
+            Refused(() => payments.Add(_manager, false, money, Amounts(bill.Id, 10.01m)));
+            var payment = payments.Add(_accountant, false, money, Amounts(bill.Id, 10.01m));
+            Assert.AreEqual(0m, Balance(Accounts.Payables, l => l.CustomerId == supplier.Id));
+            Assert.AreEqual(-2790m, Balance("1120", l => l.CustomerId == supplier.Id));
+            Assert.AreEqual(-313.10m, Balance(Accounts.TaxWithheldByUs, l => l.CustomerId == supplier.Id));
+            Assert.AreEqual(98.86m, Balance(Accounts.ExchangeGain, l => l.CustomerId == supplier.Id)); // a loss: 3,103.10 paid for 3,004.24
+            Refused(() => bills.Void(_accountant, bill.Id, "Wrong supplier"));
+            payments.Void(_accountant, payment.Id, "Entered twice");
+            Assert.AreEqual(-3004.24m, Balance(Accounts.Payables, l => l.CustomerId == supplier.Id));
+
+            var costing = new CostingService(_db);
+            costing.AddEstimate(_operations, job.Id, new EstimateInput { Cost = "C:FRT-OUT", Amount = 2500, Currency = "LKR" });
+            Refused(() => costing.AddEstimate(_rider, job.Id, new EstimateInput { Cost = "C:FRT-OUT", Amount = 2500, Currency = "LKR" }));
+            var row = costing.Rows(_operations, _db.Jobs.Where(j => j.Id == job.Id)).Single();
+            Assert.AreEqual(5000m, row.ExpectedIncome);
+            Assert.AreEqual(0m, row.Income); // nothing is billed yet
+            Assert.AreEqual(2500m, row.ExpectedCost);
+            Assert.AreEqual(3004.24m, row.Cost);
+        }
+
+        [TestMethod]
+        public void User_levels_decide_what_people_may_do()
+        {
+            var levels = new LevelService(_db);
+            var input = new LevelInput { Name = "Cashier", ApprovalLimit = 0, Permissions = new System.Collections.Generic.List<Permission> { Permission.PayRequests, Permission.ManageUsers } };
+            Refused(() => levels.Save(_manager, true, input));
+            levels.Save(_admin, true, input);
+            Refused(() => levels.Save(_admin, true, input));
+            Refused(() => levels.Save(_admin, false, new LevelInput { Name = "Administrator" }));
+            var cashier = new UserService(_db).Create(_admin, "cashier1", "Cashier", "Cashier", Password);
+            Assert.IsTrue(UserLevels.Can(cashier, Permission.PayRequests));
+            Assert.IsTrue(UserLevels.Can(cashier, Permission.SeeAllRequests)); // comes with paying them
+            Assert.IsFalse(UserLevels.Can(cashier, Permission.ManageUsers)); // only for administrators
+            Assert.IsFalse(UserLevels.Can(cashier, Permission.SeePrices));
+            Refused(() => new UserService(_db).Create(_admin, "ghost1", "Ghost", "No such level", Password));
+            Assert.IsFalse(UserLevels.Can(new User { IsActive = true, Role = "Manager" }, Permission.SeeJobs)); // a level that is not loaded gives nothing
         }
     }
 }

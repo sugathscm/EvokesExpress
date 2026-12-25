@@ -15,6 +15,13 @@ namespace EvokesExpress.Web.Controllers
         protected override bool IsReceipt { get { return true; } }
     }
 
+    /// <summary>Money paid to suppliers and agents.</summary>
+    public class PaymentsController : MoneyController
+    {
+        protected override bool IsReceipt { get { return false; } }
+        protected override List<SelectListItem> Parties() { return Suppliers(); }
+    }
+
     /// <summary>The pages that money in and money out share. The views are in Views/Money.</summary>
     public abstract class MoneyController : BaseController
     {
@@ -117,7 +124,7 @@ namespace EvokesExpress.Web.Controllers
         private Payment Load(int id)
         {
             var isReceipt = IsReceipt;
-            return Db.Payments.AsNoTracking().Include(p => p.Party).Include(p => p.Account).Include(p => p.CreatedBy).Include(p => p.Matches.Select(m => m.Invoice)).SingleOrDefault(p => p.Id == id && p.IsReceipt == isReceipt);
+            return Db.Payments.AsNoTracking().Include(p => p.Party).Include(p => p.Account).Include(p => p.CreatedBy).Include(p => p.Matches.Select(m => m.Invoice)).Include(p => p.Matches.Select(m => m.Bill)).SingleOrDefault(p => p.Id == id && p.IsReceipt == isReceipt);
         }
 
         private ActionResult FormView(PaymentFormModel model)

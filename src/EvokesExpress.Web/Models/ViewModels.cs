@@ -264,6 +264,8 @@ namespace EvokesExpress.Web.Models
         public bool CanEdit { get; set; }
         /// <summary>Null for people who may not see prices.</summary>
         public ChargesModel Charges { get; set; }
+        /// <summary>Null for people who may not see costs.</summary>
+        public JobCostModel Costing { get; set; }
     }
 
     public class ChargesModel
@@ -495,5 +497,107 @@ namespace EvokesExpress.Web.Models
         public IList<CodRemittance> Remittances { get; set; }
         public IEnumerable<SelectListItem> AccountChoices { get; set; }
         public bool CanEdit { get; set; }
+    }
+
+    public class IouListModel : DocumentListModel
+    {
+        public IList<Iou> Rows { get; set; }
+        /// <summary>Cash that staff still hold, on all the advances the person may see.</summary>
+        public decimal WithStaff { get; set; }
+    }
+
+    public class IouFormModel
+    {
+        public IouFormModel() { Input = new IouInput(); }
+
+        public IouInput Input { get; set; }
+        public IEnumerable<SelectListItem> Holders { get; set; }
+    }
+
+    public class IouSettleModel
+    {
+        public IouSettleModel() { Lines = new List<CostLineInput>(); }
+
+        public Iou Iou { get; set; }
+        public DateTime? Date { get; set; }
+        public decimal? Returned { get; set; }
+        public string AccountCode { get; set; }
+        public List<CostLineInput> Lines { get; set; }
+        public IEnumerable<SelectListItem> AccountChoices { get; set; }
+    }
+
+    public class RequestListModel : DocumentListModel { public IList<PaymentRequest> Rows { get; set; } }
+
+    public class RequestFormModel
+    {
+        public RequestFormModel()
+        {
+            Input = new RequestInput();
+            Lines = new List<CostLineInput>();
+        }
+
+        public RequestInput Input { get; set; }
+        public List<CostLineInput> Lines { get; set; }
+        public IEnumerable<SelectListItem> Suppliers { get; set; }
+        public IEnumerable<SelectListItem> Currencies { get; set; }
+        public IEnumerable<SelectListItem> Branches { get; set; }
+    }
+
+    public class RequestModel
+    {
+        public PaymentRequest Request { get; set; }
+        public Bill Bill { get; set; }
+        public IEnumerable<SelectListItem> AccountChoices { get; set; }
+    }
+
+    public class BillListModel : DocumentListModel { public IList<Bill> Rows { get; set; } }
+
+    public class BillFormModel
+    {
+        public BillFormModel()
+        {
+            Input = new BillInput();
+            Lines = new List<CostLineInput>();
+        }
+
+        public BillInput Input { get; set; }
+        public List<CostLineInput> Lines { get; set; }
+        public IEnumerable<SelectListItem> Suppliers { get; set; }
+        public IEnumerable<SelectListItem> Currencies { get; set; }
+        public IEnumerable<SelectListItem> Branches { get; set; }
+    }
+
+    public class BillModel
+    {
+        public Bill Bill { get; set; }
+        public IList<SettledBy> SettledBy { get; set; }
+        public bool CanEdit { get; set; }
+    }
+
+    public class CostingListModel : PeriodModel
+    {
+        public string Type { get; set; }
+        public int? PartyId { get; set; }
+        public IEnumerable<SelectListItem> Customers { get; set; }
+        public IList<JobCostRow> Rows { get; set; }
+    }
+
+    /// <summary>The costing section of a job.</summary>
+    public class JobCostModel
+    {
+        public Job Job { get; set; }
+        public JobCostRow Totals { get; set; }
+        public IList<JobEstimate> Estimates { get; set; }
+        public IList<JournalLine> Actual { get; set; }
+        public bool CanEdit { get; set; }
+        public bool CanRequest { get; set; }
+        public IEnumerable<SelectListItem> Suppliers { get; set; }
+        public IEnumerable<SelectListItem> Currencies { get; set; }
+    }
+
+    public class LevelModel
+    {
+        public bool IsNew { get; set; }
+        public LevelInput Input { get; set; }
     }
 }

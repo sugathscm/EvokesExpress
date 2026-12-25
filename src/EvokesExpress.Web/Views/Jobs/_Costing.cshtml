@@ -1,0 +1,74 @@
+@model JobCostModel
+@{
+    var t = Model.Totals;
+    var costs = (IEnumerable<CostChoice>)ViewBag.Costs;
+}
+@helper Profit(decimal income, decimal cost)
+{
+    var margin = JobCostRow.Margin(income, cost);
+    @((income - cost).ToString("N2") + (margin.HasValue ? " (" + margin.Value.ToString("0.0") + "%)" : ""))
+}
+<section class="card scroll">
+    <h2>Costing</h2>
+    <table>
+        <thead><tr><th>LKR, before tax</th><th class="n">Expected</th><th class="n">In the ledger</th></tr></thead>
+        <tbody>
+            <tr><td>Income</td><td class="n">@t.ExpectedIncome.ToString("N2")</td><td class="n">@t.Income.ToString("N2")</td></tr>
+            <tr><td>Cost</td><td class="n">@t.ExpectedCost.ToString("N2")</td><td class="n">@t.Cost.ToString("N2")</td></tr>
+            <tr class="total"><td>Profit</td><td class="n">@Profit(t.ExpectedIncome, t.ExpectedCost)</td><td class="n">@Profit(t.Income, t.Cost)</td></tr>
+        </tbody>
+    </table>
+    @if (Model.Estimates.Count > 0)
+    {
+        <h3>Expected costs</h3>
+        <table>
+            <tbody>
+                @foreach (var e in Model.Estimates)
+                {
+                    <tr><td>@e.Description<small>@(e.Party == null ? "" : e.Party.Name)</small></td><td class="n nowrap">@e.Currency @e.Amount.ToString("N2")</td>
+                        <td>@if (Model.CanEdit)
+                        {
+                            using (Html.BeginForm("RemoveEstimate", "Costing", new { id = Model.Job.Id, estimateId = e.Id }, FormMethod.Post))
+                            {
+                                @Html.AntiForgeryToken()
+                                <button class="secondary" aria-label="Remove expected cost @e.Description">Remove</button>
+                            }
+                        }</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (Model.Actual.Count > 0)
+    {
+        <h3>Costs in the ledger</h3>
+        <table>
+            <tbody>
+                @foreach (var l in Model.Actual)
+                {
+                    <tr><td class="nowrap">@l.Journal.PostedOn.ToString("dd MMM yyyy")<small>@l.Journal.Document</small></td><td>@(l.Details ?? l.Journal.Details)<small>@l.Account.Name</small></td><td class="n">@((l.Debit - l.Credit).ToString("N2"))</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (Model.CanRequest)
+    {
+        <p class="actions">@Html.ActionLink("Request a payment", "New", "Requests", new { id = "", job = Model.Job.JobNumber }, new { @class = "button secondary" })@Html.ActionLink("Ask for cash", "New", "Ious", new { id = "", job = Model.Job.JobNumber }, new { @class = "button secondary" })</p>
+    }
+    @if (Model.CanEdit)
+    {
+        <details>
+            <summary>Add an expected cost</summary>
+            @using (Html.BeginForm("AddEstimate", "Costing", new { id = Model.Job.Id }, FormMethod.Post, new { @class = "grid" }))
+            {
+                @Html.AntiForgeryToken()
+                <label>Cost @Html.DropDownList("Cost", new SelectList(costs.Where(c => c.Group != "Other accounts"), "Key", "Name", "Group", (object)null), "Choose", new { required = "required" })</label>
+                <label>Description <input name="Description" maxlength="150"><small>Leave blank to use the name of the cost.</small></label>
+                <label>Supplier or agent @Html.DropDownList("PartyId", Model.Suppliers, "Not known", new { id = "EstimateParty" })</label>
+                <label>Amount <input name="Amount" inputmode="decimal" required></label>
+                <label>Currency @Html.DropDownList("Currency", Model.Currencies, new { id = "EstimateCurrency" })</label>
+                <label>Exchange rate <input name="ExchangeRate" inputmode="decimal"><small>Leave blank to use the saved rate.</small></label>
+                <button class="secondary">Add cost</button>
+            }
+        </details>
+    }
+</section>

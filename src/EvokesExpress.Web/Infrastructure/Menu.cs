@@ -25,7 +25,7 @@ namespace EvokesExpress.Web.Infrastructure
     public static class Menu
     {
         private const string ListIcon = "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01";
-        private static readonly string[] Groups = { "Operations", "Billing", "Accounts", "Client services", "Databases", "Setup" };
+        private static readonly string[] Groups = { "Operations", "Billing", "Costs", "Accounts", "Client services", "Databases", "Setup" };
 
         private static readonly MenuPage[] Pages =
         {
@@ -41,11 +41,17 @@ namespace EvokesExpress.Web.Infrastructure
             Page("Billing", "Credit notes", "CreditNotes", "Index", "M6 3h12v18H6zM9 12h6", Permission.SeeBilling),
             Page("Billing", "Statements", "Statements", "Index", "M4 4h16v16H4zM8 9h8M8 13h8M8 17h4", Permission.SeeBilling),
             Page("Billing", "Cash on delivery", "Cod", "Index", "M3 7h18v11H3zM12 10a2.5 2.5 0 1 0 .01 0M6 12.5h.01M18 12.5h.01", Permission.SeeBilling),
+            Page("Costs", "Job costing", "Costing", "Index", "M4 20h16M7 16v-5M12 16V6M17 16v-8", Permission.SeeCosting),
+            Page("Costs", "Cash advances (IOU)", "Ious", "Index", "M3 7h15v11H3zM18 10h3v5h-3M14 12.5h.01", Permission.RequestMoney),
+            Page("Costs", "Payment requests", "Requests", "Index", "M5 3h14v18H5zM9 8h6M9 12h6M9 16l1.5 1.5L14 14", Permission.RequestMoney),
+            Page("Costs", "Supplier bills", "Bills", "Index", "M6 3h9l4 4v14H6zM15 3v4h4M9 17h7M9 13h7", Permission.SeePayables),
+            Page("Costs", "Payments", "Payments", "Index", "M3 6h18v12H3zM3 10h18M7 15h4", Permission.SeePayables),
             Page("Accounts", "Journals", "Ledger", "Journals", "M5 3h14v18H5zM9 3v18M12 8h4m-4 4h4", Permission.SeeAccounts),
             Page("Accounts", "General ledger", "Ledger", "Index", "M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14", Permission.SeeAccounts),
             Page("Client services", "Rate cards", "RateCards", "Index", "M4 4h16v16H4zM4 9h16M9 9v11M13 13h4m-4 3h4", Permission.ManageRateCards),
             Page("Client services", "Rate quote", "RateCards", "Quote", "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01", Permission.SeePrices),
             Page("Setup", "Users", "Users", "Index", "M4 20v-1a7 7 0 0 1 14 0v1M11 3a4 4 0 1 0 .01 0M18 9l2 2 3-4", Permission.ManageUsers),
+            Page("Setup", "User levels", "Levels", "Index", "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4", Permission.ManageUsers),
             Page("Setup", "Activity log", "Activity", "Index", "M12 3a9 9 0 1 0 .01 0M12 7v5l3 2", Permission.SeeActivityLog)
         };
 

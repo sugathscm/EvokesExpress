@@ -1,0 +1,11 @@
+@model IEnumerable<CostLine>
+<table>
+    <thead><tr><th>Cost</th><th>Job</th><th class="n">Before VAT</th><th class="n">VAT</th></tr></thead>
+    <tbody>
+        @foreach (var l in Model.OrderBy(x => x.Id))
+        {
+            <tr><td>@l.Description<small>@(l.Quantity == 1 ? "" : l.Quantity.ToString("0.###") + " × " + l.UnitPrice.ToString("N2"))</small></td><td class="nowrap">@if (l.Job != null) {@Html.ActionLink(l.Job.JobNumber, "Details", "Jobs", new { id = l.JobId }, null)}</td><td class="n">@l.Net.ToString("N2")</td><td class="n">@l.Vat.ToString("N2")</td></tr>
+        }
+        <tr class="total"><td colspan="2">Total @Model.Sum(l => l.Net + l.Vat).ToString("N2")</td><td class="n">@Model.Sum(l => l.Net).ToString("N2")</td><td class="n">@Model.Sum(l => l.Vat).ToString("N2")</td></tr>
+    </tbody>
+</table>
