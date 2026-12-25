@@ -1,0 +1,2 @@
+@model string
+<span class="tag @(Model == "Paid" ? "done" : Model == "Void" || Model == "Overdue" ? "exception" : "")">@Model</span>

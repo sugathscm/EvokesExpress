@@ -27,6 +27,14 @@
             if (event.key === "Escape" && narrow.matches && !rail.hidden) { show(false); button.focus(); }
         });
     }
+    // A second click must not save the same thing twice.
+    document.addEventListener("submit", function (event) {
+        var form = event.target;
+        if (form.method !== "post" || event.defaultPrevented) { return; }
+        if (form.dataset.sent) { event.preventDefault(); }
+        form.dataset.sent = "yes";
+    });
+    window.addEventListener("pageshow", function () { document.querySelectorAll("form[data-sent]").forEach(function (form) { delete form.dataset.sent; }); });
     if (profile) {
         document.addEventListener("click", function (event) { if (!profile.contains(event.target)) { profile.open = false; } });
         document.addEventListener("keydown", function (event) { if (event.key === "Escape") { profile.open = false; } });

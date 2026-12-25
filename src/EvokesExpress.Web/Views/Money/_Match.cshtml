@@ -1,0 +1,12 @@
+@model IList<IOpenDocument>
+<table>
+    <thead><tr><th>Document</th><th>Due</th><th class="n">Total</th><th class="n">Unpaid</th><th>Pay now</th></tr></thead>
+    <tbody>
+        @for (var n = 0; n < Model.Count; n++)
+        {
+            var d = Model[n];
+            <tr><td class="nowrap">@d.Number</td><td class="nowrap">@d.DueOn.ToString("dd MMM yyyy")</td><td class="n">@d.Total.ToString("N2")</td><td class="n">@((d.Total - d.Settled).ToString("N2"))</td>
+                <td><input type="hidden" name="Matches[@n].Id" value="@d.Id"><input name="Matches[@n].Amount" value="@((ViewBag.Typed as IDictionary<int, decimal?>) != null && ((IDictionary<int, decimal?>)ViewBag.Typed).ContainsKey(d.Id) ? ((IDictionary<int, decimal?>)ViewBag.Typed)[d.Id].ToString() : "")" inputmode="decimal" aria-label="Pay now for @d.Number"></td></tr>
+        }
+    </tbody>
+</table>

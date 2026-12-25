@@ -229,9 +229,9 @@ namespace EvokesExpress.Web.Controllers
         {
             if (!UserLevels.Can(CurrentUser, Permission.SeePrices)) { return null; }
             var service = new ChargeService(Db);
-            var model = new ChargesModel { JobId = job.Id, Charges = service.For(CurrentUser, job.Id), CanEdit = job.StatusCode != "CANCELLED" && UserLevels.Can(CurrentUser, Permission.EditCharges) };
+            var model = new ChargesModel { JobId = job.Id, CustomerId = job.CustomerId, CanBill = UserLevels.Can(CurrentUser, Permission.EditBilling), Charges = service.For(CurrentUser, job.Id), CanEdit = job.StatusCode != "CANCELLED" && UserLevels.Can(CurrentUser, Permission.EditCharges) };
             var freight = model.Charges.Where(c => c.FromRateCard).ToList();
-            if (freight.Count > 0)
+            if (freight.Count > 0 && freight.All(c => c.InvoiceId == null))
             {
                 try
                 {
@@ -244,9 +244,9 @@ namespace EvokesExpress.Web.Controllers
                 catch (BusinessException) { } // the card was switched off later, and the saved charge still stands
             }
             if (!model.CanEdit) { return model; }
-            model.Codes = Db.ChargeCodes.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.Name).ToList().Select(c => new SelectListItem { Value = c.Code, Text = c.Name }).ToList();
+            model.Codes = ChargeChoices();
             model.BillTo = Payers(job.CustomerId).Select(c => new SelectListItem { Value = c.Value, Text = c.Text, Selected = c.Value == job.CustomerId.ToString() }).ToList();
-            model.Currencies = Db.Currencies.AsNoTracking().Where(c => c.IsActive && c.RateToLkr != null).OrderBy(c => c.Code != "LKR").ThenBy(c => c.Code).ToList().Select(c => new SelectListItem { Value = c.Code, Text = c.Code }).ToList();
+            model.Currencies = CurrencyChoices();
             return model;
         }
 

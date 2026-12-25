@@ -1,0 +1,38 @@
+@model PaymentListModel
+@{ ViewBag.Title = Model.IsReceipt ? "Receipts" : "Payments"; }
+@section Actions {
+    @if (ViewBag.CanEdit)
+    {
+        @Html.ActionLink(Model.IsReceipt ? "New receipt" : "New payment", "New", new { id = "" }, new { @class = "button" })
+    }
+    @Html.ActionLink("Export CSV", "Export", new { id = "", search = Model.Search, from = Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : null, to = Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : null }, new { @class = "button secondary" })
+}
+<form class="card bar" action="@Url.Action("Index")">
+    <label>Search <input name="Search" value="@Model.Search" placeholder="Number or name"></label>
+    <label>From <input type="date" name="From" value="@(Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : "")"></label>
+    <label>To <input type="date" name="To" value="@(Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : "")"></label>
+    <button>Show</button>
+</form>
+<div class="card scroll">
+    @if (Model.Rows.Count == 0)
+    {
+        <p>Nothing found.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>Number</th><th>Date</th><th>@(Model.IsReceipt ? "From" : "To")</th><th>Method</th><th>Account</th><th class="n">Amount</th><th class="n">Not matched</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var p in Model.Rows)
+                {
+                    <tr><td class="nowrap">@Html.ActionLink(p.Number, "Details", new { id = p.Id })</td><td class="nowrap">@p.PostedOn.ToString("dd MMM yyyy")</td><td>@p.Party.Name</td><td>@p.Method<small>@p.Reference</small></td><td>@p.Account.Name</td>
+                        <td class="n nowrap">@p.Currency @p.Amount.ToString("N2")</td><td class="n">@(p.IsVoid ? "0.00" : p.Unmatched.ToString("N2"))</td><td>@if (p.IsVoid) {@Html.Partial("_State", "Void")}</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (Model.IsCut)
+    {
+        <p>Only the latest @Model.Rows.Count are shown. Search, or choose dates.</p>
+    }
+</div>

@@ -1,0 +1,55 @@
+@model PaymentModel
+@{
+    var p = Model.Payment;
+    ViewBag.Title = p.Number;
+}
+@section Actions {
+    @Html.ActionLink("Print", "Print", new { id = p.Id }, new { @class = "button secondary" })
+}
+<section class="card">
+    <dl>
+        <dt>@(p.IsReceipt ? "From" : "To")</dt><dd>@p.Party.Name</dd>
+        <dt>Date</dt><dd>@p.PostedOn.ToString("dd MMM yyyy")</dd>
+        <dt>Amount</dt><dd><b>@p.Currency @p.Amount.ToString("N2")</b>@if (p.TaxWithheld > 0) {<small>and @p.TaxWithheld.ToString("N2") withholding tax</small>}</dd>
+        @if (p.Currency != "LKR")
+        {
+            <dt>In rupees</dt><dd>@p.TotalLkr.ToString("N2") at @p.ExchangeRate.ToString("0.######")</dd>
+        }
+        <dt>@(p.IsReceipt ? "Paid into" : "Paid from")</dt><dd>@p.Account.Name</dd>
+        <dt>Method</dt><dd>@p.Method @p.Reference</dd>
+        <dt>Not matched</dt><dd>@p.Unmatched.ToString("N2")</dd>
+        @if (p.Notes != null)
+        {
+            <dt>Notes</dt><dd>@p.Notes</dd>
+        }
+        <dt>Made by</dt><dd>@p.CreatedBy.FullName</dd>
+        @if (p.IsVoid)
+        {
+            <dt>Void because</dt><dd>@p.VoidReason</dd>
+        }
+    </dl>
+</section>
+@if (p.Matches.Count > 0)
+{
+    <section class="card">
+        <h2>@(p.IsVoid ? "Was matched to" : "Matched to")</h2>
+        <dl>@foreach (var m in p.Matches) {<dt>@Html.ActionLink(m.Invoice.Number, "Details", "Invoices", new { id = m.InvoiceId }, null)</dt><dd>@m.Amount.ToString("N2")</dd>}</dl>
+    </section>
+}
+@if (Model.Open.Count > 0)
+{
+    <form method="post" class="card scroll" action="@Url.Action("Match", new { id = p.Id })">
+        @Html.AntiForgeryToken()
+        <h2>Match the rest</h2>
+        @Html.Partial("~/Views/Money/_Match.cshtml", Model.Open)
+        <p><button class="secondary">Match</button></p>
+    </form>
+}
+@if (Model.CanEdit)
+{
+    <form method="post" class="card bar" action="@Url.Action("Void", new { id = p.Id })">
+        @Html.AntiForgeryToken()
+        <label>Reason for voiding <input name="reason" maxlength="150" required><small>What it settled becomes unpaid again.</small></label>
+        <button class="secondary">Void</button>
+    </form>
+}

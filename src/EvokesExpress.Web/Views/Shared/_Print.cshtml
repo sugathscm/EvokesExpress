@@ -10,7 +10,7 @@
 </head>
 <body>
     <div class="tools">
-        @Html.ActionLink("Back to job", "Details", new { id = ViewBag.JobId })
+        <a href="@(ViewBag.Back ?? Url.Action("Details", new { id = ViewBag.JobId }))">Back</a>
         <button type="button" id="print">Print or save as PDF</button>
     </div>
     @RenderBody()

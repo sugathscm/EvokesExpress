@@ -25,7 +25,7 @@ namespace EvokesExpress.Web.Infrastructure
     public static class Menu
     {
         private const string ListIcon = "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01";
-        private static readonly string[] Groups = { "Operations", "Accounts", "Client services", "Databases", "Setup" };
+        private static readonly string[] Groups = { "Operations", "Billing", "Accounts", "Client services", "Databases", "Setup" };
 
         private static readonly MenuPage[] Pages =
         {
@@ -35,6 +35,12 @@ namespace EvokesExpress.Web.Infrastructure
             Page("Operations", "Status update", "Jobs", "BulkStatus", "M4 7V4h3m10 0h3v3m0 10v3h-3M7 20H4v-3M8 8v8m4-8v8m4-8v8", Permission.UpdateStatus),
             Page("Operations", "Converter", "Jobs", "Converter", "M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10", null),
             Page("Operations", "Track a shipment", "Track", "Index", "M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12zM12 7a3 3 0 1 0 .01 0", null),
+            Page("Billing", "Invoices", "Invoices", "Index", "M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7", Permission.SeeBilling, "Details", "New", "Bill"),
+            Page("Billing", "Unbilled charges", "Invoices", "Unbilled", "M12 3a9 9 0 1 0 .01 0M12 7v6M12 16h.01", Permission.SeeBilling),
+            Page("Billing", "Receipts", "Receipts", "Index", "M5 3v18l2-2 2 2 3-2 3 2 2-2 2 2V3zM9 8h6M9 12h6", Permission.SeeBilling),
+            Page("Billing", "Credit notes", "CreditNotes", "Index", "M6 3h12v18H6zM9 12h6", Permission.SeeBilling),
+            Page("Billing", "Statements", "Statements", "Index", "M4 4h16v16H4zM8 9h8M8 13h8M8 17h4", Permission.SeeBilling),
+            Page("Billing", "Cash on delivery", "Cod", "Index", "M3 7h18v11H3zM12 10a2.5 2.5 0 1 0 .01 0M6 12.5h.01M18 12.5h.01", Permission.SeeBilling),
             Page("Accounts", "Journals", "Ledger", "Journals", "M5 3h14v18H5zM9 3v18M12 8h4m-4 4h4", Permission.SeeAccounts),
             Page("Accounts", "General ledger", "Ledger", "Index", "M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14", Permission.SeeAccounts),
             Page("Client services", "Rate cards", "RateCards", "Index", "M4 4h16v16H4zM4 9h16M9 9v11M13 13h4m-4 3h4", Permission.ManageRateCards),

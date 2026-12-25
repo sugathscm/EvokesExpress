@@ -1,0 +1,32 @@
+@model InvoiceFormModel
+@{ ViewBag.Title = "Bill " + Model.Party.Name; }
+@if (Model.Charges.Count == 0)
+{
+    <div class="card"><p>Every charge of this customer is billed.</p></div>
+}
+else
+{
+    <form method="post">
+        @Html.AntiForgeryToken()
+        <section class="card scroll">
+            <table>
+                <thead><tr><th></th><th>Job</th><th>Date</th><th>Charge</th><th>VAT</th><th class="n">Amount</th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model.Charges)
+                    {
+                        <tr>
+                            <td class="check"><input type="checkbox" name="Ticked" value="@c.Id" checked="@Model.Ticked.Contains(c.Id)" aria-label="Bill @c.Description on @c.Job.JobNumber"></td>
+                            <td class="nowrap">@Html.ActionLink(c.Job.JobNumber, "Details", "Jobs", new { id = c.JobId }, null)</td><td class="nowrap">@c.Job.JobDate.ToString("dd MMM yyyy")</td>
+                            <td>@c.Description</td><td>@ListCatalog.VatTreatments[c.VatTreatment]</td><td class="n nowrap">@c.Currency @c.Amount.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+        <section class="card grid">
+            @Html.Partial("_Heading")
+            <button>Create invoice</button>
+            <small class="wide">Tax is added for you. Exempt charges and money paid for the customer go on a separate invoice.</small>
+        </section>
+    </form>
+}

@@ -31,7 +31,7 @@ namespace EvokesExpress.Core.Services
         public IList<JobCharge> For(User user, int jobId)
         {
             UserLevels.Demand(user, Permission.SeePrices);
-            return _db.JobCharges.AsNoTracking().Include(c => c.BillTo).Where(c => c.JobId == jobId).OrderBy(c => c.Id).ToList();
+            return _db.JobCharges.AsNoTracking().Include(c => c.BillTo).Include(c => c.Invoice).Where(c => c.JobId == jobId).OrderBy(c => c.Id).ToList();
         }
 
         public void Add(User user, int jobId, ChargeInput input)
@@ -49,6 +49,7 @@ namespace EvokesExpress.Core.Services
             var job = Job(user, jobId);
             var charge = _db.JobCharges.SingleOrDefault(c => c.Id == chargeId && c.JobId == jobId);
             if (charge == null) { throw new BusinessException("This charge was already removed."); }
+            if (charge.InvoiceId.HasValue) { throw new BusinessException("This charge is on an invoice. Void the invoice or issue a credit note."); }
             _db.JobCharges.Remove(charge);
             _db.Audit(user.Id, "charge.remove", job.JobNumber + ": " + charge.Description + ", " + charge.Currency + " " + charge.Amount.ToString("0.00"));
             _db.SaveChanges();
@@ -65,6 +66,7 @@ namespace EvokesExpress.Core.Services
         {
             UserLevels.Demand(user, Permission.EditCharges);
             var job = Job(user, jobId);
+            if (_db.JobCharges.Any(c => c.JobId == jobId && c.FromRateCard && c.InvoiceId != null)) { throw new BusinessException("The freight is already on an invoice. Void the invoice or issue a credit note first."); }
             var quote = Quote(user, job);
             var domestic = job.JobType == "D";
             var detail = ", " + quote.ChargeableKg.ToString("0.###") + " kg, zone " + quote.Zone;

@@ -1,0 +1,35 @@
+@model CreditNoteListModel
+@{ ViewBag.Title = "Credit notes"; }
+@section Actions {
+    @Html.ActionLink("Export CSV", "Export", new { id = "", search = Model.Search, from = Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : null, to = Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : null }, new { @class = "button secondary" })
+}
+<p>To issue one, open the invoice.</p>
+<form class="card bar" action="@Url.Action("Index")">
+    <label>Search <input name="Search" value="@Model.Search" placeholder="Number or name"></label>
+    <label>From <input type="date" name="From" value="@(Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : "")"></label>
+    <label>To <input type="date" name="To" value="@(Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : "")"></label>
+    <button>Show</button>
+</form>
+<div class="card scroll">
+    @if (Model.Rows.Count == 0)
+    {
+        <p>No credit notes found.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>Credit note</th><th>Date</th><th>Invoice</th><th>Customer</th><th>Reason</th><th class="n">Total</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var n in Model.Rows)
+                {
+                    <tr><td class="nowrap">@Html.ActionLink(n.Number, "Details", new { id = n.Id })</td><td class="nowrap">@n.PostedOn.ToString("dd MMM yyyy")</td><td>@Html.ActionLink(n.Invoice.Number, "Details", "Invoices", new { id = n.InvoiceId }, null)</td><td>@n.Invoice.PartyName</td><td>@n.Reason</td>
+                        <td class="n nowrap">@n.Invoice.Currency @n.Total.ToString("N2")</td><td>@if (n.IsVoid) {@Html.Partial("_State", "Void")}</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (Model.IsCut)
+    {
+        <p>Only the latest @Model.Rows.Count are shown. Search, or choose dates.</p>
+    }
+</div>

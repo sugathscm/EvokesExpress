@@ -67,6 +67,9 @@ namespace EvokesExpress.Core.Entities
         public string VatTreatment { get; set; }
         public bool AddSscl { get; set; }
         public bool FromRateCard { get; set; }
+        /// <summary>Null until it is billed. Checked on every save, so that nothing is billed twice.</summary>
+        [ConcurrencyCheck] public int? InvoiceId { get; set; }
+        public virtual Invoice Invoice { get; set; }
         public int CreatedById { get; set; }
         public virtual User CreatedBy { get; set; }
         public DateTime CreatedAt { get; set; }

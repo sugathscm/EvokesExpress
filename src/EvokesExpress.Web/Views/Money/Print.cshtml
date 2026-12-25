@@ -1,0 +1,31 @@
+@model Payment
+@{
+    Layout = "~/Views/Shared/_Print.cshtml";
+    ViewBag.Paper = "document";
+    var company = (CompanySettings)ViewBag.Company;
+    ViewBag.Title = Model.Number;
+    ViewBag.Back = Url.Action("Details", new { id = Model.Id });
+}
+<div class="paper">
+    @if (Model.IsVoid)
+    {
+        <p class="void">VOID</p>
+    }
+    <div class="top">
+        <div><h2>@company.CompanyName</h2><p>@company.Address</p><p>@company.Phone</p></div>
+        <div class="right"><h1>@(Model.IsReceipt ? "RECEIPT" : "PAYMENT VOUCHER")</h1><p><b>@Model.Number</b></p><p>@Model.PostedOn.ToString("dd MMM yyyy")</p></div>
+    </div>
+    <p>@(Model.IsReceipt ? "Received from" : "Paid to") <b>@Model.Party.Name</b></p>
+    <p><i>@MoneyWords.Write(Model.Amount, Model.Currency)</i></p>
+    <table class="lines">
+        <thead><tr><th>Document</th><th class="n">Amount (@Model.Currency)</th></tr></thead>
+        <tbody>
+            @foreach (var m in Model.Matches) {<tr><td>@m.Invoice.Number</td><td class="n">@m.Amount.ToString("N2")</td></tr>}
+            @if (Model.Unmatched > 0) {<tr><td>On account</td><td class="n">@Model.Unmatched.ToString("N2")</td></tr>}
+            @if (Model.TaxWithheld > 0) {<tr><td>Less withholding tax</td><td class="n">-@Model.TaxWithheld.ToString("N2")</td></tr>}
+        </tbody>
+        <tfoot><tr class="sum"><td class="n">@(Model.IsReceipt ? "Amount received" : "Amount paid") (@Model.Currency)</td><td class="n">@Model.Amount.ToString("N2")</td></tr></tfoot>
+    </table>
+    <p>@Model.Method @Model.Reference</p>
+    <div class="top foot"><div class="sign">Prepared by @Model.CreatedBy.FullName</div>@if (!Model.IsReceipt) {<div class="sign">Approved by</div>}<div class="sign">@(Model.IsReceipt ? "Cashier" : "Received by")</div></div>
+</div>

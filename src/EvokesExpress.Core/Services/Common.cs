@@ -27,7 +27,8 @@ namespace EvokesExpress.Core.Services
         SeeJobs, SeeAllJobs, CreateJobs, UpdateStatus, SeeCustomers, EditCustomers, ManageUsers,
         ManageLists, ManageSettings, SeeActivityLog,
         SeePrices, EditCharges, ManageRateCards, EditBankDetails,
-        SeeAccounts, PostJournals
+        SeeAccounts, PostJournals,
+        SeeBilling, EditBilling
     }
 
     public static class UserLevels
@@ -39,10 +40,10 @@ namespace EvokesExpress.Core.Services
         {
             { Administrator, (Permission[])Enum.GetValues(typeof(Permission)) },
             { "Manager", new[] { Permission.SeeJobs, Permission.SeeAllJobs, Permission.CreateJobs, Permission.UpdateStatus, Permission.SeeCustomers, Permission.EditCustomers, Permission.ManageLists,
-                Permission.SeePrices, Permission.EditCharges, Permission.ManageRateCards, Permission.SeeAccounts } },
+                Permission.SeePrices, Permission.EditCharges, Permission.ManageRateCards, Permission.SeeAccounts, Permission.SeeBilling } },
             { "Accountant", new[] { Permission.SeeJobs, Permission.SeeAllJobs, Permission.SeeCustomers, Permission.EditCustomers,
                 Permission.SeePrices, Permission.EditCharges, Permission.ManageRateCards, Permission.EditBankDetails,
-                Permission.SeeAccounts, Permission.PostJournals } },
+                Permission.SeeAccounts, Permission.PostJournals, Permission.SeeBilling, Permission.EditBilling } },
             { "Operations", new[] { Permission.SeeJobs, Permission.SeeAllJobs, Permission.CreateJobs, Permission.UpdateStatus, Permission.SeeCustomers,
                 Permission.SeePrices, Permission.EditCharges } },
             { "CustomerService", new[] { Permission.SeeJobs, Permission.SeeAllJobs, Permission.CreateJobs, Permission.SeeCustomers, Permission.SeePrices } },

@@ -71,6 +71,11 @@
     <Compile Include="Controllers\RateCardsController.cs" />
     <Compile Include="Infrastructure\Menu.cs" />
     <Compile Include="Controllers\LedgerController.cs" />
+    <Compile Include="Controllers\InvoicesController.cs" />
+    <Compile Include="Controllers\CreditNotesController.cs" />
+    <Compile Include="Controllers\ReceiptsController.cs" />
+    <Compile Include="Controllers\StatementsController.cs" />
+    <Compile Include="Controllers\CodController.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
@@ -121,6 +126,26 @@
     <Content Include="Views\Ledger\Journals.cshtml" />
     <Content Include="Views\Ledger\Journal.cshtml" />
     <Content Include="Views\Ledger\NewJournal.cshtml" />
+    <Content Include="Content\document.css" />
+    <Content Include="Views\Shared\_State.cshtml" />
+    <Content Include="Views\Cod\Index.cshtml" />
+    <Content Include="Views\Invoices\Index.cshtml" />
+    <Content Include="Views\Invoices\Unbilled.cshtml" />
+    <Content Include="Views\Invoices\_Heading.cshtml" />
+    <Content Include="Views\Invoices\Bill.cshtml" />
+    <Content Include="Views\Invoices\New.cshtml" />
+    <Content Include="Views\Invoices\Details.cshtml" />
+    <Content Include="Views\Invoices\Print.cshtml" />
+    <Content Include="Views\CreditNotes\Index.cshtml" />
+    <Content Include="Views\CreditNotes\Details.cshtml" />
+    <Content Include="Views\CreditNotes\Print.cshtml" />
+    <Content Include="Views\Money\Index.cshtml" />
+    <Content Include="Views\Money\_Match.cshtml" />
+    <Content Include="Views\Money\New.cshtml" />
+    <Content Include="Views\Money\Details.cshtml" />
+    <Content Include="Views\Money\Print.cshtml" />
+    <Content Include="Views\Statements\Index.cshtml" />
+    <Content Include="Views\Statements\Print.cshtml" />
     <None Include="Web.Release.config"><DependentUpon>Web.config</DependentUpon></None>
     <None Include="App_Data\.gitkeep" />
     <None Include="appSettings.example.config" />

@@ -107,6 +107,36 @@ namespace EvokesExpress.Web.Controllers
                 .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.Name + " (" + c.Code + ")" }).ToList();
         }
 
+        protected List<SelectListItem> CurrencyChoices()
+        {
+            return _db.Currencies.AsNoTracking().Where(c => c.IsActive && c.RateToLkr != null).OrderBy(c => c.Code != "LKR").ThenBy(c => c.Code).Select(c => c.Code).ToList().Select(c => new SelectListItem { Value = c, Text = c }).ToList();
+        }
+
+        protected List<SelectListItem> BranchChoices()
+        {
+            return _db.Branches.AsNoTracking().Where(b => b.IsActive).OrderBy(b => b.Id).ToList().Select(b => new SelectListItem { Value = b.Id.ToString(), Text = b.Name }).ToList();
+        }
+
+        /// <summary>The accounts that can receive and pay money.</summary>
+        protected List<SelectListItem> MoneyAccounts()
+        {
+            return _db.Accounts.AsNoTracking().Where(a => a.IsActive && a.IsCashOrBank).OrderBy(a => a.Code).ToList().Select(a => new SelectListItem { Value = a.Code, Text = a.Code + " " + a.Name }).ToList();
+        }
+
+        /// <summary>Active charge codes.</summary>
+        protected List<SelectListItem> ChargeChoices()
+        {
+            return _db.ChargeCodes.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.Name).ToList().Select(c => new SelectListItem { Value = c.Code, Text = c.Name }).ToList();
+        }
+
+        /// <summary>Runs a change from a small form, then shows the page it returns. A refusal gets its own page.</summary>
+        protected ActionResult Try(Func<ActionResult> change)
+        {
+            if (!ModelState.IsValid) { return Message(400, "Not saved", "Check the dates and amounts, then try again."); }
+            try { return change(); }
+            catch (BusinessException error) { return Message(400, "Not saved", error.Message); }
+        }
+
         /// <summary>A file that Excel opens. The mark at the start lets it read Sinhala and Tamil.</summary>
         protected FileResult CsvFile(IEnumerable<object[]> rows, string name)
         {

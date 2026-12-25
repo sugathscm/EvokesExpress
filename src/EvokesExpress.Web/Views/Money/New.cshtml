@@ -1,0 +1,45 @@
+@model PaymentFormModel
+@{
+    ViewBag.Title = Model.IsReceipt ? "New receipt" : "New payment";
+    ViewBag.Typed = Model.Matches.GroupBy(m => m.Id).ToDictionary(g => g.Key, g => g.First().Amount);
+}
+<form class="card bar" action="@Url.Action("New", new { id = "" })">
+    <label>@(Model.IsReceipt ? "Customer or agent" : "Supplier or agent") @Html.DropDownList("partyId", new SelectList(Model.Parties, "Value", "Text", Model.Input.PartyId), "Choose", new { required = "required" })</label>
+    <label>Currency @Html.DropDownList("currency", new SelectList(Model.Currencies, "Value", "Text", Model.Input.Currency), "Usual currency")</label>
+    <button class="@(Model.Party == null ? "" : "secondary")">Show</button>
+</form>
+@if (Model.Party != null)
+{
+    <form method="post" action="@Url.Action("New", new { id = "" })">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Input.PartyId" value="@Model.Party.Id"><input type="hidden" name="Input.Currency" value="@Model.Input.Currency">
+        <section class="card grid">
+            <h2>@Model.Party.Name, @Model.Input.Currency</h2>
+            <label>Date <input type="date" name="Input.Date" value="@(Model.Input.Date.HasValue ? Model.Input.Date.Value.ToString("yyyy-MM-dd") : "")" required></label>
+            <label>@(Model.IsReceipt ? "Amount received" : "Amount paid") <input name="Input.Amount" value="@(Model.Input.Amount == 0 ? "" : Model.Input.Amount.ToString("0.00"))" inputmode="decimal" required></label>
+            <label>Withholding tax <input name="Input.TaxWithheld" value="@Model.Input.TaxWithheld.ToString("0.00")" inputmode="decimal" required><small>@(Model.IsReceipt ? "Tax the customer kept back. It settles the invoice too." : "Tax you kept back from the supplier.")</small></label>
+            <label>@(Model.IsReceipt ? "Paid into" : "Paid from") @Html.DropDownListFor(m => m.Input.AccountCode, Model.AccountChoices, "Choose", new { required = "required" })</label>
+            <label>Method @Html.DropDownListFor(m => m.Input.Method, new SelectList(PaymentService.Methods))</label>
+            <label>Cheque or bank reference @Html.TextBoxFor(m => m.Input.Reference, new { maxlength = 60 })</label>
+            @if (Model.Input.Currency != "LKR")
+            {
+                <label>Exchange rate @Html.TextBoxFor(m => m.Input.ExchangeRate, new { inputmode = "decimal" })<small>Leave blank to use the saved rate.</small></label>
+            }
+            <label>Branch @Html.DropDownListFor(m => m.Input.BranchId, Model.Branches)</label>
+            <label>Notes @Html.TextBoxFor(m => m.Input.Notes, new { maxlength = 255 })</label>
+        </section>
+        <section class="card scroll">
+            <h2>Match to @(Model.IsReceipt ? "invoices" : "bills")</h2>
+            @if (Model.Open.Count == 0)
+            {
+                <p>Nothing is unpaid in @Model.Input.Currency. The money is kept and can be matched later.</p>
+            }
+            else
+            {
+                @Html.Partial("~/Views/Money/_Match.cshtml", Model.Open)
+                <p>Whatever you do not match is kept and can be matched later.</p>
+            }
+            <button>@(Model.IsReceipt ? "Save receipt" : "Save payment")</button>
+        </section>
+    </form>
+}
