@@ -81,6 +81,7 @@
     <Compile Include="Controllers\RequestsController.cs" />
     <Compile Include="Controllers\BillsController.cs" />
     <Compile Include="Controllers\LevelsController.cs" />
+    <Compile Include="Controllers\ReportsController.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
@@ -169,6 +170,10 @@
     <Content Include="Views\Bills\Details.cshtml" />
     <Content Include="Views\Levels\Index.cshtml" />
     <Content Include="Views\Levels\Edit.cshtml" />
+    <Content Include="Views\Reports\Index.cshtml" />
+    <Content Include="Views\Reports\Show.cshtml" />
+    <Content Include="Views\Reports\Print.cshtml" />
+    <Content Include="Views\Reports\_Table.cshtml" />
     <None Include="Web.Release.config"><DependentUpon>Web.config</DependentUpon></None>
     <None Include="App_Data\.gitkeep" />
     <None Include="appSettings.example.config" />

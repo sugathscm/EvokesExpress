@@ -1,0 +1,18 @@
+@model Report
+@{
+    Layout = "~/Views/Shared/_Print.cshtml";
+    ViewBag.Paper = "document";
+    var company = (CompanySettings)ViewBag.Company;
+    ViewBag.Title = Model.Kind.Title;
+    var period = Model.Kind.Dates == ReportDates.Period;
+    ViewBag.Back = Url.Action("Show", new { id = Model.Kind.Key, from = period ? Model.From.ToString("yyyy-MM-dd") : null, to = Model.Kind.Dates == ReportDates.Today ? null : Model.To.ToString("yyyy-MM-dd") });
+}
+<div class="paper">
+    <div class="top">
+        <div><h2>@company.CompanyName</h2><p>In rupees</p></div>
+        <div class="right"><h1>@Model.Kind.Title</h1><p>@(period ? Model.From.ToString("dd MMM yyyy") + " to " : "As at ")@Model.To.ToString("dd MMM yyyy")</p></div>
+    </div>
+    @if (Model.Warning != null) {<p class="void-note">@Model.Warning</p>}
+    @Html.Partial("_Table", Model)
+    <p>@Model.Note</p>
+</div>

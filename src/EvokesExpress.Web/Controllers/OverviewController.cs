@@ -18,9 +18,15 @@ namespace EvokesExpress.Web.Controllers
         {
             var seesAll = UserLevels.Can(CurrentUser, Permission.SeeAllJobs);
             var today = Clock.Now.Date;
+            var reports = new ReportService(Db);
+            var visible = new JobService(Db).VisibleTo(CurrentUser);
             var model = new OverviewModel
             {
                 Today = today,
+                Figures = reports.Figures(CurrentUser),
+                Waiting = reports.Waiting(CurrentUser),
+                DeliveredToday = Db.JobEvents.Where(e => e.StatusCode == "DELIVERED" && e.HappenedAt >= today && visible.Any(j => j.Id == e.JobId)).Select(e => e.JobId).Distinct().Count(),
+                Latest = Db.JobEvents.AsNoTracking().Include(e => e.Status).Include(e => e.Job).Where(e => visible.Any(j => j.Id == e.JobId)).OrderByDescending(e => e.Id).Take(8).ToList(),
                 ActiveCount = Find(new JobFilter { Show = "Active" }).Count(),
                 BookedToday = Find(new JobFilter { From = today, To = today }).Count(),
                 Problems = Find(new JobFilter { Show = "Problem" }).Count(),

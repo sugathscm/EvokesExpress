@@ -6,7 +6,7 @@
 | 2. Operations | Done: edit jobs, assign couriers, filter jobs, waybills, labels, bulk scan, lists, company settings, activity log, full booking forms. Next: manifests, delivery run sheets, proof-of-delivery signature and photo |
 | 3. Billing | Done: rate cards, quotes, charges, tax and plain invoices, receipts, credit notes, statements, COD |
 | 4. Costs | Done: IOU advances, payment and purchase requests, job costing, user levels with approval limits |
-| 5. Accounts | Done: chart of accounts, journals, general ledger, supplier bills, payments. Next: bank reconciliation, financial and VAT reports |
+| 5. Accounts | Done: chart of accounts, journals, general ledger, supplier bills, payments, financial and VAT reports, overview with money figures. Next: bank reconciliation |
 | 6. Launch | SMS and email alerts, backups, data import, user training |
 
 ## Rules to keep

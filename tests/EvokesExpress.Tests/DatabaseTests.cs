@@ -878,5 +878,88 @@ namespace EvokesExpress.Tests
             Refused(() => new UserService(_db).Create(_admin, "ghost1", "Ghost", "No such level", Password));
             Assert.IsFalse(UserLevels.Can(new User { IsActive = true, Role = "Manager" }, Permission.SeeJobs)); // a level that is not loaded gives nothing
         }
+
+        private static decimal Cell(Report report, string first, int column) { return report.Rows.Where(r => Equals(r.Cells[0], first)).Sum(r => (decimal?)r.Cells[column] ?? 0); }
+
+        [TestMethod]
+        public void Reports_agree_with_the_ledger()
+        {
+            RegisterForTax();
+            var customer = NewCustomer("Report customer");
+            var supplier = NewSupplier("Report supplier");
+            var job = JobFor(customer, Charge("HANDLE", 1000), Charge("FRT-OUT", 500), Charge("DUTY", 300));
+            var billing = new BillingService(_db);
+            var reports = new ReportService(_db);
+            var today = Clock.Now.Date;
+            Func<string, Report> read = key => reports.Read(_accountant, key, today, today);
+            var before = read("vat-and-sscl");
+            var profitBefore = Cell(read("profit-and-loss"), "Net profit before income tax", 1);
+
+            var made = billing.BillCharges(_accountant, new InvoiceInput { PartyId = customer.Id }, Unbilled(customer)); // tax 1,709.50 and plain 300
+            var receipt = new PaymentService(_db).Add(_accountant, true, new PaymentInput { PartyId = customer.Id, Currency = "LKR", Amount = 2000, AccountCode = "1110", Method = "Cheque" }, Amounts(made[0].Id, 1000));
+            billing.Credit(_accountant, made[0].Id, today, "Agreed discount", Amounts(made[0].Lines.First(l => l.ChargeCode == "HANDLE").Id, 100)); // VAT 18.45, SSCL 2.50
+            new BillService(_db).Add(_accountant, new BillInput { PartyId = supplier.Id, SupplierNumber = "R1", Currency = "LKR" }, Costs("C:HANDLE", 400, 72, job.JobNumber));
+
+            var receivables = read("receivables");
+            Assert.IsNull(receivables.Warning);
+            Assert.AreEqual(1009.50m - 1000 - 120.95m + 1000, Cell(receivables, "Report customer", 1)); // 588.55 of the tax invoice and 300 of the plain one
+            Assert.AreEqual(-1000m, Cell(receivables, "Report customer", 6));
+            Assert.AreEqual(Owes(customer), Cell(receivables, "Report customer", 7));
+            var payables = read("payables");
+            Assert.IsNull(payables.Warning);
+            Assert.AreEqual(472m, Cell(payables, "Report supplier", 7));
+            Assert.IsNull(read("open-ious").Warning);
+            Assert.IsNull(read("cod").Warning);
+            foreach (var key in new[] { "trial-balance", "balance-sheet" }) { Assert.IsNull(read(key).Warning, key); }
+            // Income 1,500 less the credit of 100, less the cost of 400. Duty is neither.
+            Assert.AreEqual(1000m, Cell(read("profit-and-loss"), "Net profit before income tax", 1) - profitBefore);
+            Assert.AreEqual(1400m, Cell(read("sales"), "Report customer", 3));
+
+            var tax = read("vat-and-sscl");
+            Assert.AreEqual(184.50m - 18.45m, Cell(tax, "Total output", 7) - Cell(before, "Total output", 7));
+            Assert.AreEqual(22.50m, Cell(tax, "Total output", 6) - Cell(before, "Total output", 6));
+            Assert.AreEqual(500m, Cell(tax, "Total output", 5) - Cell(before, "Total output", 5));
+            Assert.AreEqual(1422.50m, Cell(tax, "Total output", 4) - Cell(before, "Total output", 4));
+            Assert.AreEqual(72m, Cell(tax, "Total input", 7) - Cell(before, "Total input", 7));
+            Assert.AreEqual(400m, Cell(tax, "Total input", 4) - Cell(before, "Total input", 4));
+
+            Refused(() => reports.Read(_operations, "balance-sheet", null, null));
+            Refused(() => reports.Read(_rider, "shipments", null, null));
+            Assert.AreEqual(1, reports.Read(_operations, "shipments", null, null).Rows.Count(r => r.Style == "total"));
+        }
+
+        [TestMethod]
+        public void Profit_of_earlier_years_moves_to_equity()
+        {
+            var ledger = new LedgerService(_db);
+            var reports = new ReportService(_db);
+            var year = LedgerService.YearStart(Clock.Now.Date, _db.Settings.YearStartMonth);
+            Func<string, decimal> rent = first => Cell(reports.Read(_accountant, "profit-and-loss", year.AddDays(-1), year.AddDays(-1)), first, 1);
+            decimal before = Cell(reports.Read(_accountant, "balance-sheet", null, null), "Profit of earlier years", 1), rentBefore = rent("6030 Rent");
+            ledger.PostManual(_accountant, year.AddDays(-1), "Rent of last year", null, new[] { new JournalLineInput { AccountCode = "6030", Debit = 70 }, new JournalLineInput { AccountCode = "1020", Credit = 70 } });
+            Assert.AreEqual(before - 70, Cell(reports.Read(_accountant, "balance-sheet", null, null), "Profit of earlier years", 1));
+            var trial = reports.Read(_accountant, "trial-balance", null, null);
+            Assert.IsNull(trial.Warning);
+            Assert.AreEqual(70 - before, trial.Rows.Single(r => Equals(r.Cells[1], "Profit of earlier years")).Cells[2]);
+            Assert.AreEqual(rentBefore + 70, rent("6030 Rent"));
+        }
+
+        [TestMethod]
+        public void The_first_page_lists_what_waits_for_each_person()
+        {
+            var ious = new IouService(_db);
+            var reports = new ReportService(_db);
+            var iou = ious.Request(_operations, new IouInput { HolderId = _operations.Id, Amount = 100001, Purpose = "Large advance", SettleBy = Clock.Now.Date });
+            Func<User, string> task = user => reports.Waiting(user).Where(t => t.Number == iou.Number).Select(t => t.Task).SingleOrDefault();
+            Assert.AreEqual("Approve cash advance", task(_admin));
+            Assert.IsNull(task(_manager)); // above the limit
+            Assert.IsNull(task(_operations));
+            ious.Decide(_admin, iou.Id, true, null);
+            Assert.AreEqual("Hand out cash", task(_accountant));
+            ious.Issue(_accountant, iou.Id, Clock.Now, "1110");
+            Assert.AreEqual("Hand in your bills", task(_operations));
+            Assert.AreEqual(0, reports.Figures(_operations).Count);
+            Assert.IsTrue(reports.Figures(_accountant).Any(f => f.Name == "Customers owe"));
+        }
     }
 }

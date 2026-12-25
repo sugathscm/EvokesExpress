@@ -1,0 +1,16 @@
+@model IList<ReportKind>
+@{ ViewBag.Title = "Reports"; }
+@foreach (var g in Model.GroupBy(r => r.Group))
+{
+    <h2 class="gap">@g.Key</h2>
+    <div class="tiles">
+        @foreach (var r in g)
+        {
+            <a class="card" href="@Url.Action("Show", new { id = r.Key })"><b>@r.Title</b><small>@r.About</small></a>
+        }
+        @if (g.Key == "Operations" && UserLevels.Can((User)ViewBag.CurrentUser, Permission.SeeCosting))
+        {
+            <a class="card" href="@Url.Action("Index", "Costing")"><b>Job costing</b><small>Income, cost and margin of each job.</small></a>
+        }
+    </div>
+}

@@ -39,6 +39,33 @@
         </div>
     }
 </section>
+@if (Model.Figures.Count > 0)
+{
+    <section class="card stats" aria-label="Money, in rupees">
+        @foreach (var f in Model.Figures)
+        {
+            <a href="@Url.Content("~/" + f.Link)"><small>@f.Name (LKR)</small><b>@f.Amount.ToString("N0")</b></a>
+        }
+    </section>
+}
+@if (Model.Waiting.Count > 0)
+{
+    <section class="card scroll">
+        <h2>Waiting for you · @Model.Waiting.Count</h2>
+        <table>
+            <tbody>
+                @foreach (var t in Model.Waiting.Take(10))
+                {
+                    <tr><td>@t.Task</td><td class="nowrap"><a href="@Url.Content("~/" + t.Link)">@t.Number</a></td><td>@t.Details</td><td class="n nowrap">@t.Currency @t.Amount.ToString("N2")</td></tr>
+                }
+            </tbody>
+        </table>
+        @if (Model.Waiting.Count > 10)
+        {
+            <p>And @(Model.Waiting.Count - 10) more, under Costs.</p>
+        }
+    </section>
+}
 <div class="overview">
     <section class="card">
         <div class="row"><h2>Open jobs · @Model.ActiveCount</h2>@Html.ActionLink("All open jobs", "Index", "Jobs", new { show = "Active" }, null)</div>
@@ -74,5 +101,21 @@
             @Check("No courier", "Open jobs to assign", Model.NotAssigned.Value, new { show = "Active", courier = 0 })
         }
         @Check("Out for delivery", "With couriers now", Model.OutForDelivery, new { status = "OFD" })
+        @Check("Delivered today", "Opens all delivered jobs", Model.DeliveredToday, new { status = "DELIVERED" })
     </section>
 </div>
+@if (Model.Latest.Count > 0)
+{
+    <section class="card scroll">
+        <h2>Latest updates</h2>
+        <table>
+            <thead><tr><th>Job</th><th>Status</th><th>Location</th><th>When</th></tr></thead>
+            <tbody>
+                @foreach (var e in Model.Latest)
+                {
+                    <tr><td class="nowrap">@Html.ActionLink(e.Job.JobNumber, "Details", "Jobs", new { id = e.JobId }, null)<small>@e.Job.ConsigneeName</small></td><td><span class="tag @e.Status.Kind.ToLowerInvariant()">@e.Status.Name</span></td><td>@e.Location</td><td class="nowrap">@e.HappenedAt.ToString("dd MMM, HH:mm")</td></tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}

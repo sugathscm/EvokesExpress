@@ -1,0 +1,45 @@
+@model Report
+@{
+    ViewBag.Title = Model.Kind.Title;
+    var from = Model.From.ToString("yyyy-MM-dd");
+    var to = Model.To.ToString("yyyy-MM-dd");
+    var link = new { id = Model.Kind.Key, from = Model.Kind.Dates == ReportDates.Period ? from : null, to = Model.Kind.Dates == ReportDates.Today ? null : to };
+}
+@section Actions {
+    @Html.ActionLink("All reports", "Index", new { id = "" }, new { @class = "button secondary" })
+    @Html.ActionLink("Print", "Print", link, new { @class = "button secondary" })
+    @Html.ActionLink("Export CSV", "Export", link, new { @class = "button secondary" })
+}
+@if (Model.Kind.Dates == ReportDates.Today)
+{
+    <p>As of today, in rupees.</p>
+}
+else
+{
+    <form class="card bar" action="@Url.Action("Show", new { id = Model.Kind.Key })">
+        @if (Model.Kind.Dates == ReportDates.Period)
+        {
+            <label>From <input type="date" name="from" value="@from"></label>
+        }
+        <label>@(Model.Kind.Dates == ReportDates.Period ? "To" : "As at") <input type="date" name="to" value="@to"></label>
+        <button>Show</button>
+    </form>
+}
+@if (Model.Warning != null)
+{
+    <p class="error">@Model.Warning</p>
+}
+<div class="card scroll">
+    @if (Model.Rows.All(r => r.Style != null) && Model.Rows.All(r => r.Style != "heading"))
+    {
+        <p>Nothing to show.</p>
+    }
+    else
+    {
+        @Html.Partial("_Table", Model)
+    }
+</div>
+@if (Model.Note != null)
+{
+    <p>@Model.Note</p>
+}
