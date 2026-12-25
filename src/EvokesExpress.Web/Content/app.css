@@ -3,8 +3,8 @@
 header{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;align-items:center;padding:12px 24px;background:#16324f}
 header a,header .link{color:#fff}header nav{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center}.brand{font-weight:700;text-decoration:none}
 main{max-width:1160px;margin:auto;padding:24px}h1{font-size:1.6rem;margin:0 0 16px}h2{font-size:1.1rem;margin:0 0 12px}a{color:var(--brand)}
-.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:20px;margin:0 0 16px}.narrow{max-width:400px}.scroll{overflow-x:auto}
-label{display:block;font-weight:600;font-size:.9rem;margin-bottom:14px}input,select{display:block;width:100%;min-height:44px;padding:8px 10px;margin-top:4px;font:inherit;font-weight:400;border:1px solid #8fa0aa;border-radius:6px;background:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:20px;margin:0 0 16px}.narrow{max-width:400px}.medium{max-width:560px}.scroll{overflow-x:auto}
+label{display:block;font-weight:600;font-size:.9rem;margin-bottom:14px}input,select,textarea{display:block;width:100%;min-height:44px;padding:8px 10px;margin-top:4px;font:inherit;font-weight:400;border:1px solid #8fa0aa;border-radius:6px;background:#fff}
 td input{min-width:80px;margin:0}small{display:block;color:var(--muted);font-weight:400}
 button,.button{display:inline-block;min-height:44px;padding:9px 18px;border:0;border-radius:6px;background:var(--brand);color:#fff;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
 .link{background:none;padding:0;font-weight:400;text-decoration:underline}:focus-visible{outline:3px solid #e39a1f;outline-offset:2px}
@@ -17,3 +17,4 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px
 dl{display:grid;grid-template-columns:130px 1fr;gap:8px;margin:0}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}.events{list-style:none;padding:0}.events li{border-left:3px solid var(--line);padding:0 0 14px 14px}
 .secondary{background:#fff;color:var(--brand);border:1px solid var(--brand);padding:6px 12px}.check input{display:inline-block;width:auto;min-height:0;margin:0 6px 0 0}
 .validation-summary-valid{display:none}.error ul{list-style:none;margin:0;padding:0}.error span:empty{display:none}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}.actions .secondary{padding:8px 17px}

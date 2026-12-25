@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using EvokesExpress.Core.Data;
 using EvokesExpress.Core.Entities;
 
@@ -37,6 +38,14 @@ namespace EvokesExpress.Core.Services
         public DateTime? To { get; set; }
     }
 
+    public class ScanResult
+    {
+        public string Code { get; set; }
+        public string JobNumber { get; set; }
+        /// <summary>Null when the job was updated.</summary>
+        public string Problem { get; set; }
+    }
+
     /// <summary>What the public may see: no names, phone numbers, addresses, COD or notes.</summary>
     public class TrackingResult
     {
@@ -59,6 +68,7 @@ namespace EvokesExpress.Core.Services
     {
         // 32 characters, without 0, O, 1 and I, which people misread.
         private const string CodeAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+        private const int MaxScans = 300;
         private readonly EvokesExpressContext _db;
 
         public JobService(EvokesExpressContext db) { _db = db; }
@@ -179,6 +189,71 @@ namespace EvokesExpress.Core.Services
             _db.Audit(user.Id, "job.status", job.JobNumber + " " + status.Code);
             try { _db.SaveChanges(); }
             catch (DbUpdateConcurrencyException) { throw new BusinessException("Someone else just updated this job. Open it again and check."); }
+        }
+
+        /// <summary>
+        /// Moves many jobs to one status. Takes job numbers, tracking codes and box barcodes, one per line.
+        /// A problem with one job does not stop the others.
+        /// </summary>
+        public IList<ScanResult> UpdateMany(User user, string scanned, string statusCode, string location, string note)
+        {
+            UserLevels.Demand(user, Permission.UpdateStatus);
+            var codes = (scanned ?? "").Split('\r', '\n').Select(c => c.Trim().ToUpperInvariant()).Where(c => c.Length > 0).Distinct().ToList();
+            if (codes.Count == 0) { throw new BusinessException("Scan or type at least one job."); }
+            if (codes.Count > MaxScans) { throw new BusinessException("Update up to " + MaxScans + " codes at a time."); }
+            var status = _db.StatusTypes.AsNoTracking().SingleOrDefault(s => s.Code == statusCode);
+            if (status == null || status.Code == "BOOKED") { throw new BusinessException("Choose a status."); }
+            if (status.Code == "DELIVERED") { throw new BusinessException("Mark deliveries on the job itself, with the receiver's name."); }
+            Text(location, "Location", 120);
+            if (!string.IsNullOrWhiteSpace(note)) { Text(note, "Note", 255); }
+
+            var wanted = codes.Concat(codes.Select(WithoutBoxNumber)).Distinct().ToList();
+            var jobs = VisibleTo(user).AsNoTracking().Where(j => wanted.Contains(j.JobNumber) || wanted.Contains(j.TrackingCode))
+                .Select(j => new { j.Id, j.JobNumber, j.TrackingCode, j.JobType, j.StatusCode }).ToList();
+            var results = new List<ScanResult>();
+            var done = new HashSet<int>();
+            foreach (var code in codes)
+            {
+                var job = jobs.FirstOrDefault(j => j.JobNumber == code || j.TrackingCode == code)
+                    ?? jobs.FirstOrDefault(j => j.JobNumber == WithoutBoxNumber(code));
+                if (job == null)
+                {
+                    results.Add(new ScanResult { Code = code, Problem = "Not found." });
+                    continue;
+                }
+                if (!done.Add(job.Id)) { continue; } // another box of the same job
+                var result = new ScanResult { Code = code, JobNumber = job.JobNumber };
+                results.Add(result);
+                if (job.StatusCode == status.Code) { result.Problem = "Already at this status."; }
+                else if (!status.JobTypes.Contains(job.JobType)) { result.Problem = "This status is not used for this type of job."; }
+                else
+                {
+                    try { UpdateStatus(user, job.Id, status.Code, location, null, note); }
+                    catch (BusinessException error)
+                    {
+                        result.Problem = error.Message;
+                        ForgetChanges();
+                    }
+                }
+            }
+            return results;
+        }
+
+        /// <summary>The barcode on one box: the job number and the number of the box.</summary>
+        public static string BoxCode(string jobNumber, int box)
+        {
+            return jobNumber + "-" + box.ToString(CultureInfo.InvariantCulture);
+        }
+
+        private static string WithoutBoxNumber(string code) { return Regex.Replace(code, @"-[0-9]{1,6}\z", ""); }
+
+        /// <summary>Stops a failed update from being saved again with the next job.</summary>
+        private void ForgetChanges()
+        {
+            foreach (var entry in _db.ChangeTracker.Entries().Where(e => e.State != EntityState.Unchanged).ToList())
+            {
+                entry.State = EntityState.Detached;
+            }
         }
 
         public TrackingResult Track(string trackingCode)

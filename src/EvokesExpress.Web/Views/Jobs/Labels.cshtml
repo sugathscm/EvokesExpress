@@ -1,0 +1,32 @@
+@model LabelsModel
+@{
+    Layout = "~/Views/Shared/_Print.cshtml";
+    var job = Model.Job;
+    ViewBag.Title = "Labels " + job.JobNumber;
+    ViewBag.Paper = "label";
+    ViewBag.JobId = job.Id;
+    var company = System.Configuration.ConfigurationManager.AppSettings["CompanyName"];
+}
+@for (var i = 0; i < Model.Boxes.Count; i++)
+{
+    var box = Model.Boxes[i];
+    var code = JobService.BoxCode(job.JobNumber, i + 1);
+    <div class="paper">
+        <div class="top"><b>@company</b><span>@job.Service.Name</span></div>
+        <div class="dest">@job.Destination</div>
+        @Html.Raw(Barcode.Svg(code))
+        <p class="code">@code</p>
+        <div class="to">
+            <small>To</small>
+            <p><b>@job.ConsigneeName</b></p>
+            <p>@job.ConsigneeAddress</p>
+            <p>@job.Destination</p>
+            <p>@job.ConsigneePhone</p>
+            @if (job.CodAmount > 0)
+            {
+                <p class="cod">COD LKR @job.CodAmount.ToString("N2")</p>
+            }
+        </div>
+        <div class="bottom"><span>Box @(i + 1) of @Model.Boxes.Count</span><span>@box.WeightKg.ToString("0.###") kg</span></div>
+    </div>
+}

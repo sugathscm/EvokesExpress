@@ -1,0 +1,32 @@
+@model BulkStatusModel
+@{ ViewBag.Title = "Status update"; }
+@if (Model.Results != null)
+{
+    <section class="card scroll" role="status">
+        <h2>Updated: @Model.Results.Count(r => r.Problem == null). Not updated: @Model.Results.Count(r => r.Problem != null).</h2>
+        <table>
+            <thead><tr><th>Scanned</th><th>Job</th><th>Result</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.Results.OrderBy(x => x.Problem == null))
+                {
+                    <tr>
+                        <td>@r.Code</td><td>@r.JobNumber</td>
+                        <td><span class="tag @(r.Problem == null ? "done" : "exception")">@(r.Problem ?? "Updated")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}
+<form method="post" class="card medium">
+    @Html.AntiForgeryToken()
+    <label>
+        Job numbers, tracking codes or box barcodes
+        @Html.TextAreaFor(m => m.Codes, 8, 40, new { required = "required", autofocus = "autofocus" })
+        <small>One per line. A barcode scanner can type straight into this box.</small>
+    </label>
+    <label>New status @Html.DropDownListFor(m => m.StatusCode, Model.StatusChoices, "Choose", new { required = "required" })<small>Mark deliveries on the job itself, with the receiver's name.</small></label>
+    <label>Location @Html.TextBoxFor(m => m.Location, new { required = "required" })<small>The customer sees this.</small></label>
+    <label>Note @Html.TextBoxFor(m => m.Note)<small>Not shown to the customer.</small></label>
+    <button>Update all</button>
+</form>

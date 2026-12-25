@@ -1,0 +1,4 @@
+@page{size:100mm 150mm;margin:0}
+.paper{display:flex;flex-direction:column;width:100mm;height:150mm;padding:5mm;break-after:page}.paper:last-of-type{break-after:auto}
+.top,.bottom{display:flex;justify-content:space-between;gap:4mm}.dest{border:solid #000;border-width:.5mm 0;margin:2mm 0;padding:1mm 0;font-size:24pt;font-weight:700;line-height:1.1;text-align:center;max-height:23mm;overflow:hidden}
+.paper .barcode{height:26mm}.to{flex:1;border-top:.5mm solid #000;margin-top:2mm;padding-top:2mm;font-size:12pt;overflow:hidden}.cod{font-size:14pt;font-weight:700}.bottom{font-size:12pt;font-weight:700}

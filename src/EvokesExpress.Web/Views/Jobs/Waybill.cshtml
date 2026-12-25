@@ -1,0 +1,50 @@
+@model Job
+@{
+    Layout = "~/Views/Shared/_Print.cshtml";
+    ViewBag.Title = "Waybill " + Model.JobNumber;
+    ViewBag.Paper = "waybill";
+    ViewBag.JobId = Model.Id;
+    var trackUrl = Url.Action("Index", "Track", new { id = "", code = Model.TrackingCode }, Request.Url.Scheme);
+}
+<div class="paper">
+    <table class="waybill">
+        <tr>
+            <td colspan="2"><h1>@System.Configuration.ConfigurationManager.AppSettings["CompanyName"]</h1></td>
+            <td colspan="2"><h1>Waybill</h1>@Html.Raw(Barcode.Svg(Model.JobNumber))<p class="code">@Model.JobNumber</p></td>
+        </tr>
+        <tr>
+            <td colspan="2"><small>Shipper</small><p><b>@Model.ShipperName</b></p><p>@Model.Origin</p></td>
+            <td colspan="2"><small>Consignee</small><p><b>@Model.ConsigneeName</b></p><p>@Model.ConsigneeAddress</p><p>@Model.Destination</p><p>@Model.ConsigneePhone</p></td>
+        </tr>
+        <tr>
+            <td><small>Date</small>@Model.JobDate.ToString("dd MMM yyyy")</td>
+            <td><small>Service</small>@Model.Service.Name</td>
+            <td><small>From</small>@Model.Origin</td>
+            <td><small>To</small>@Model.Destination</td>
+        </tr>
+        <tr>
+            <td><small>Packages</small>@Model.Pieces</td>
+            <td><small>Actual weight</small>@Model.ActualKg.ToString("0.###") kg</td>
+            <td><small>Volumetric weight</small>@Model.VolumetricKg.ToString("0.###") kg</td>
+            <td><small>Chargeable weight</small><b>@Model.ChargeableKg.ToString("0.###") kg</b></td>
+        </tr>
+        <tr>
+            <td colspan="2"><small>Contents</small>@Model.Contents</td>
+            <td colspan="2"><small>Collect on delivery</small>@(Model.CodAmount > 0 ? "LKR " + Model.CodAmount.ToString("N2") : "None")</td>
+        </tr>
+        <tr>
+            <td colspan="4">
+                <small>Sizes</small>
+                @foreach (var p in Model.Packages.OrderBy(x => x.Id))
+                {
+                    <p>@p.Quantity of @p.LengthCm.ToString("0.##") × @p.WidthCm.ToString("0.##") × @p.HeightCm.ToString("0.##") cm, @p.WeightKg.ToString("0.###") kg each</p>
+                }
+            </td>
+        </tr>
+        <tr>
+            <td colspan="2" class="sign"><small>Shipper signature and date</small></td>
+            <td colspan="2" class="sign"><small>Received in good order by (name, NIC, signature, date and time)</small></td>
+        </tr>
+    </table>
+    <p class="track">Track this shipment with code <b>@Model.TrackingCode</b> at @trackUrl</p>
+</div>
