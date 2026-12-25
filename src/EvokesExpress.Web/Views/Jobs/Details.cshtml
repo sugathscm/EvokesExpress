@@ -1,0 +1,64 @@
+@model JobDetailsModel
+@{
+    var job = Model.Job;
+    ViewBag.Title = job.JobNumber;
+}
+<div class="split">
+    <div>
+        <section class="card">
+            <p>@job.Service.Name, @job.JobDate.ToString("dd MMM yyyy")</p>
+            <dl>
+                <dt>Tracking code</dt><dd>@Html.ActionLink(job.TrackingCode, "Index", "Track", new { id = "", code = job.TrackingCode }, null)</dd>
+                <dt>Customer</dt><dd>@job.Customer.Name</dd>
+                <dt>From</dt><dd>@job.ShipperName, @job.Origin</dd>
+                <dt>To</dt><dd>@job.ConsigneeName, @job.ConsigneeAddress, @job.Destination<br>@job.ConsigneePhone</dd>
+                <dt>Contents</dt><dd>@job.Contents</dd>
+                <dt>Courier</dt><dd>@(job.Courier == null ? "Not assigned" : job.Courier.FullName)</dd>
+                @if (job.CodAmount > 0)
+                {
+                    <dt>COD to collect</dt><dd>LKR @job.CodAmount.ToString("N2")</dd>
+                }
+                @if (job.ReceivedBy != null)
+                {
+                    <dt>Received by</dt><dd>@job.ReceivedBy</dd>
+                }
+            </dl>
+        </section>
+        <section class="card">
+            <h2>Packages</h2>
+            <div class="stats">
+                <div><small>Packages</small><b>@job.Pieces</b></div>
+                <div><small>Actual kg</small><b>@job.ActualKg.ToString("0.###")</b></div>
+                <div><small>Volumetric kg</small><b>@job.VolumetricKg.ToString("0.###")</b></div>
+                <div><small>Chargeable kg</small><b>@job.ChargeableKg.ToString("0.###")</b></div>
+            </div>
+            <ul>
+                @foreach (var p in job.Packages.OrderBy(x => x.Id))
+                {
+                    <li>@p.Quantity of @p.LengthCm.ToString("0.##") × @p.WidthCm.ToString("0.##") × @p.HeightCm.ToString("0.##") cm, @p.WeightKg.ToString("0.###") kg each</li>
+                }
+            </ul>
+        </section>
+    </div>
+    <section class="card">
+        <h2>Status</h2>
+        <p><span class="tag @job.Status.Kind.ToLowerInvariant()">@job.Status.Name</span></p>
+        @if (Model.CanUpdate)
+        {
+            <form method="post">
+                @Html.AntiForgeryToken()
+                <label>New status @Html.DropDownListFor(m => m.Update.StatusCode, Model.StatusChoices, "Choose", new { required = "required" })</label>
+                <label>Location @Html.TextBoxFor(m => m.Update.Location, new { required = "required" })<small>The customer sees this.</small></label>
+                <label>Received by @Html.TextBoxFor(m => m.Update.ReceivedBy)<small>Needed for Delivered.</small></label>
+                <label>Note @Html.TextBoxFor(m => m.Update.Note)<small>Not shown to the customer.</small></label>
+                <button>Update status</button>
+            </form>
+        }
+        <ol class="events">
+            @foreach (var ev in Model.Events)
+            {
+                <li><b>@ev.Status.Name</b><small>@ev.HappenedAt.ToString("dd MMM yyyy, HH:mm"), @ev.Location, @ev.User.FullName</small>@ev.Note</li>
+            }
+        </ol>
+    </section>
+</div>

@@ -1,0 +1,14 @@
+@model CustomerModel
+@{ ViewBag.Title = Model.Id == 0 ? "New customer" : "Edit customer"; }
+<form method="post" class="card grid">
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.Id)
+    @Html.HiddenFor(m => m.RowVersion)
+    <label>Name @Html.TextBoxFor(m => m.Name, new { required = "required" })</label>
+    <label>Phone @Html.TextBoxFor(m => m.Phone, new { type = "tel" })</label>
+    <label>Email @Html.TextBoxFor(m => m.Email, new { type = "email" })</label>
+    <label>Address @Html.TextBoxFor(m => m.Address)</label>
+    <label>VAT TIN @Html.TextBoxFor(m => m.VatTin, new { inputmode = "numeric" })<small>9 digits, if registered.</small></label>
+    <label class="check">@Html.CheckBoxFor(m => m.IsActive) Active</label>
+    <button>Save customer</button>
+</form>

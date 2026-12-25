@@ -1,0 +1,120 @@
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.Web.Mvc;
+using EvokesExpress.Core.Entities;
+using EvokesExpress.Core.Services;
+
+namespace EvokesExpress.Web.Models
+{
+    public class LoginModel
+    {
+        [Required, StringLength(50)] public string Username { get; set; }
+        [Required, StringLength(128)] public string Password { get; set; }
+    }
+
+    public class PasswordModel
+    {
+        [Required, StringLength(128), Display(Name = "Current password")] public string Current { get; set; }
+        [Required, StringLength(128), Display(Name = "New password")] public string Replacement { get; set; }
+        [Required, Display(Name = "New password again")]
+        [System.ComponentModel.DataAnnotations.Compare("Replacement", ErrorMessage = "The two new passwords are different.")]
+        public string ReplacementAgain { get; set; }
+    }
+
+    public class SetupModel
+    {
+        [Required, Display(Name = "Setup key")] public string SetupKey { get; set; }
+        [Required, StringLength(50)] public string Username { get; set; }
+        [Required, StringLength(120), Display(Name = "Your name")] public string FullName { get; set; }
+        [Required, StringLength(128)] public string Password { get; set; }
+    }
+
+    public class UserCreateModel
+    {
+        [Required, StringLength(50)] public string Username { get; set; }
+        [Required, StringLength(120), Display(Name = "Full name")] public string FullName { get; set; }
+        [Required, Display(Name = "User level")] public string Role { get; set; }
+        [Required, StringLength(128), Display(Name = "First password")] public string FirstPassword { get; set; }
+        public IEnumerable<SelectListItem> RoleChoices { get; set; }
+    }
+
+    public class CustomerModel
+    {
+        public int Id { get; set; }
+        [Required, StringLength(150)] public string Name { get; set; }
+        [StringLength(40)] public string Phone { get; set; }
+        [StringLength(150), EmailAddress] public string Email { get; set; }
+        [StringLength(255)] public string Address { get; set; }
+        [RegularExpression(@"\d{9}", ErrorMessage = "The VAT TIN has 9 digits."), Display(Name = "VAT TIN")] public string VatTin { get; set; }
+        [Display(Name = "Active")] public bool IsActive { get; set; }
+        /// <summary>Stops one person from overwriting another's change.</summary>
+        public byte[] RowVersion { get; set; }
+    }
+
+    public class PackageRow
+    {
+        public int? Quantity { get; set; }
+        public decimal? LengthCm { get; set; }
+        public decimal? WidthCm { get; set; }
+        public decimal? HeightCm { get; set; }
+        public decimal? WeightKg { get; set; }
+
+        public bool IsBlank
+        {
+            get { return Quantity == null && LengthCm == null && WidthCm == null && HeightCm == null && WeightKg == null; }
+        }
+    }
+
+    public class JobCreateModel
+    {
+        public JobCreateModel() { Packages = new List<PackageRow>(); }
+
+        [Required, Display(Name = "Service")] public string ServiceCode { get; set; }
+        [Required, Display(Name = "Customer to bill")] public int? CustomerId { get; set; }
+        [Display(Name = "Courier")] public int? CourierId { get; set; }
+        [Required, StringLength(150), Display(Name = "Shipper name")] public string ShipperName { get; set; }
+        [Required, StringLength(80), Display(Name = "From (town or airport)")] public string Origin { get; set; }
+        [Required, StringLength(150), Display(Name = "Consignee name")] public string ConsigneeName { get; set; }
+        [Required, StringLength(40), Display(Name = "Consignee phone")] public string ConsigneePhone { get; set; }
+        [Required, StringLength(255), Display(Name = "Consignee address")] public string ConsigneeAddress { get; set; }
+        [Required, StringLength(80), Display(Name = "To (town or airport)")] public string Destination { get; set; }
+        [Required, StringLength(200)] public string Contents { get; set; }
+        [Display(Name = "COD to collect (LKR)")] public decimal? CodAmount { get; set; }
+        public List<PackageRow> Packages { get; set; }
+
+        public IEnumerable<SelectListItem> ServiceChoices { get; set; }
+        public IEnumerable<SelectListItem> CustomerChoices { get; set; }
+        public IEnumerable<SelectListItem> CourierChoices { get; set; }
+    }
+
+    public class StatusUpdateModel
+    {
+        [Required, Display(Name = "New status")] public string StatusCode { get; set; }
+        [Required, StringLength(120)] public string Location { get; set; }
+        [StringLength(120), Display(Name = "Received by")] public string ReceivedBy { get; set; }
+        [StringLength(255)] public string Note { get; set; }
+    }
+
+    public class JobListModel
+    {
+        public string Search { get; set; }
+        public int Page { get; set; }
+        public bool HasNext { get; set; }
+        public IList<Job> Jobs { get; set; }
+    }
+
+    public class JobDetailsModel
+    {
+        public Job Job { get; set; }
+        public IList<JobEvent> Events { get; set; }
+        public StatusUpdateModel Update { get; set; }
+        public IEnumerable<SelectListItem> StatusChoices { get; set; }
+        public bool CanUpdate { get; set; }
+    }
+
+    public class TrackModel
+    {
+        public string Code { get; set; }
+        public TrackingResult Result { get; set; }
+    }
+}

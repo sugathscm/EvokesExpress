@@ -1,0 +1,168 @@
+using System;
+using System.Data.SqlClient;
+using System.IO;
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using EvokesExpress.Core.Data;
+using EvokesExpress.Core.Entities;
+using EvokesExpress.Core.Services;
+
+namespace EvokesExpress.Tests
+{
+    /// <summary>Runs the real script and services on a throwaway SQL Server database.</summary>
+    [TestClass]
+    public class DatabaseTests
+    {
+        private const string Password = "Password-123";
+        private static readonly string Server = Environment.GetEnvironmentVariable("TEST_SQL_SERVER") ?? @"(localdb)\MSSQLLocalDB";
+        private static readonly string Name = "EvokesExpressTest_" + Guid.NewGuid().ToString("N");
+        private static User _admin, _operations, _accountant, _rider, _otherRider;
+        private static int _customerId;
+        private EvokesExpressContext _db;
+
+        private static string Connection(string database)
+        {
+            return "Data Source=" + Server + ";Initial Catalog=" + database + ";Integrated Security=True";
+        }
+
+        private static void Run(string database, string sql)
+        {
+            using (var connection = new SqlConnection(Connection(database)))
+            using (var command = new SqlCommand(sql, connection))
+            {
+                connection.Open();
+                command.ExecuteNonQuery();
+            }
+        }
+
+        [ClassInitialize]
+        public static void CreateDatabase(TestContext context)
+        {
+            Run("master", "CREATE DATABASE [" + Name + "]");
+            Run("master", "ALTER DATABASE [" + Name + "] SET COMPATIBILITY_LEVEL = 150"); // SQL Server 2019
+            Run(Name, File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "database", "001_initial.sql")));
+            using (var db = new EvokesExpressContext(Connection(Name)))
+            {
+                var users = new UserService(db);
+                _admin = users.CreateFirstAdministrator("admin", "Admin", Password);
+                _operations = users.Create(_admin, "ops1", "Operations", "Operations", Password);
+                _accountant = users.Create(_admin, "acc1", "Accounts", "Accountant", Password);
+                _rider = users.Create(_admin, "rider1", "Rider One", UserLevels.Courier, Password);
+                _otherRider = users.Create(_admin, "rider2", "Rider Two", UserLevels.Courier, Password);
+                var customer = new Customer { Name = "Test Store", IsActive = true, CreatedAt = Clock.Now };
+                db.Customers.Add(customer);
+                db.SaveChanges();
+                _customerId = customer.Id;
+            }
+        }
+
+        [ClassCleanup]
+        public static void DropDatabase()
+        {
+            SqlConnection.ClearAllPools();
+            Run("master", "ALTER DATABASE [" + Name + "] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [" + Name + "]");
+        }
+
+        [TestInitialize] public void Open() { _db = new EvokesExpressContext(Connection(Name)); }
+        [TestCleanup] public void Close() { _db.Dispose(); }
+
+        private static NewJob Input(string service = "DOM-STD")
+        {
+            return new NewJob
+            {
+                ServiceCode = service, CustomerId = _customerId, CourierId = _rider.Id, ShipperName = "Test Store", Origin = "Colombo",
+                ConsigneeName = "S. Fernando", ConsigneePhone = "0770000000", ConsigneeAddress = "21 Lake Road", Destination = "Kandy",
+                Contents = "Books", CodAmount = 4500, Packages = new[] { WeightTests.Pack(1, 30, 20, 15, 1.255m) }
+            };
+        }
+
+        private static void Refused(Action action) { Assert.ThrowsException<BusinessException>(action); }
+
+        [TestMethod]
+        public void Every_table_matches_its_class()
+        {
+            _db.Users.Take(1).ToList(); _db.LoginAttempts.Take(1).ToList(); _db.Customers.Take(1).ToList();
+            _db.Jobs.Take(1).ToList(); _db.JobPackages.Take(1).ToList(); _db.JobEvents.Take(1).ToList(); _db.AuditEntries.Take(1).ToList();
+            Assert.AreEqual(6, _db.ServiceTypes.Count());
+            Assert.AreEqual(12, _db.StatusTypes.Count());
+        }
+
+        [TestMethod]
+        public void Job_numbers_follow_each_other()
+        {
+            var jobs = new JobService(_db);
+            var first = jobs.Create(_operations, Input(), "EX").JobNumber;
+            var second = jobs.Create(_operations, Input(), "EX").JobNumber;
+            StringAssert.StartsWith(first, "EXD" + Clock.Now.ToString("yy"));
+            Assert.AreEqual(int.Parse(first.Substring(7)) + 1, int.Parse(second.Substring(7)));
+        }
+
+        [TestMethod]
+        public void Weights_keep_three_decimals()
+        {
+            var id = new JobService(_db).Create(_operations, Input(), "EX").Id;
+            using (var fresh = new EvokesExpressContext(Connection(Name)))
+            {
+                Assert.AreEqual(1.255m, fresh.Jobs.Single(j => j.Id == id).ActualKg);
+                Assert.AreEqual(1.255m, fresh.JobPackages.Single(p => p.JobId == id).WeightKg);
+            }
+        }
+
+        [TestMethod]
+        public void Booking_rules_are_enforced()
+        {
+            var jobs = new JobService(_db);
+            Refused(() => jobs.Create(_accountant, Input(), "EX"));
+            Refused(() => jobs.Create(_operations, Input("IEX-OUT"), "EX")); // COD on outbound
+            var notCourier = Input();
+            notCourier.CourierId = _accountant.Id;
+            Refused(() => jobs.Create(_operations, notCourier, "EX"));
+        }
+
+        [TestMethod]
+        public void Couriers_see_only_their_own_jobs()
+        {
+            var jobs = new JobService(_db);
+            var id = jobs.Create(_operations, Input(), "EX").Id;
+            Assert.IsTrue(jobs.VisibleTo(_rider).Any(j => j.Id == id));
+            Assert.IsFalse(jobs.VisibleTo(_otherRider).Any());
+            Refused(() => jobs.UpdateStatus(_otherRider, id, "OFD", "Kandy", null, null));
+        }
+
+        [TestMethod]
+        public void Status_rules_and_public_tracking()
+        {
+            var jobs = new JobService(_db);
+            var job = jobs.Create(_operations, Input(), "EX");
+            Refused(() => jobs.UpdateStatus(_rider, job.Id, "OFD", "", null, null));
+            Refused(() => jobs.UpdateStatus(_rider, job.Id, "ARRIVED", "Kandy", null, null)); // flight status on a domestic job
+            Refused(() => jobs.UpdateStatus(_rider, job.Id, "DELIVERED", "Kandy", "", null));
+            jobs.UpdateStatus(_rider, job.Id, "DELIVERED", "Kandy", "S. Fernando", "Left with guard");
+            Refused(() => jobs.UpdateStatus(_rider, job.Id, "OFD", "Kandy", null, null));
+
+            Assert.IsNull(jobs.Track(job.JobNumber));
+            var tracked = jobs.Track(job.TrackingCode.ToLowerInvariant());
+            Assert.AreEqual("Delivered", tracked.Events[0].Text);
+            Assert.AreEqual(2, tracked.Events.Count);
+        }
+
+        [TestMethod]
+        public void Only_administrators_manage_users()
+        {
+            var users = new UserService(_db);
+            Refused(() => users.Create(_operations, "someone", "Someone", "Manager", Password));
+            Refused(() => users.Create(_admin, "weakling", "Weak", "Manager", "short1"));
+            Refused(() => users.CreateFirstAdministrator("second", "Second", Password));
+            Refused(() => users.SetActive(_admin, _admin.Id, false));
+        }
+
+        [TestMethod]
+        public void Sign_in_locks_after_five_failures()
+        {
+            var users = new UserService(_db);
+            Assert.AreEqual("ops1", users.SignIn(" OPS1 ", Password, "10.0.0.2").Username);
+            for (var i = 0; i < 5; i++) { Refused(() => users.SignIn("acc1", "wrong", "10.0.0.1")); }
+            Refused(() => users.SignIn("acc1", Password, "10.0.0.3"));
+        }
+    }
+}

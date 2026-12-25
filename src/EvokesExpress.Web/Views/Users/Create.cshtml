@@ -1,0 +1,10 @@
+@model UserCreateModel
+@{ ViewBag.Title = "New user"; }
+<form method="post" class="card narrow">
+    @Html.AntiForgeryToken()
+    <label>Username @Html.TextBoxFor(m => m.Username, new { required = "required", autocomplete = "off" })</label>
+    <label>Full name @Html.TextBoxFor(m => m.FullName, new { required = "required" })</label>
+    <label>User level @Html.DropDownListFor(m => m.Role, Model.RoleChoices, "Choose", new { required = "required" })</label>
+    <label>First password @Html.PasswordFor(m => m.FirstPassword, new { required = "required", autocomplete = "new-password" })<small>They must change it at first sign-in.</small></label>
+    <button>Save user</button>
+</form>

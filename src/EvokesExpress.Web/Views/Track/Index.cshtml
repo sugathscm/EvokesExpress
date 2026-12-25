@@ -1,0 +1,23 @@
+@model TrackModel
+@{ ViewBag.Title = "Track a shipment"; }
+<form class="card bar" action="@Url.Action("Index")">
+    <label>Tracking code @Html.TextBoxFor(m => m.Code, new { required = "required" })</label>
+    <button>Track</button>
+</form>
+@if (Model.Result != null)
+{
+    <section class="card">
+        <h2>@Model.Result.Events[0].Text</h2>
+        <p>@Model.Result.Origin to @Model.Result.Destination. Packages: @Model.Result.Pieces, @Model.Result.ActualKg.ToString("0.###") kg</p>
+        <ol class="events">
+            @foreach (var ev in Model.Result.Events)
+            {
+                <li><b>@ev.Text</b><small>@ev.HappenedAt.ToString("dd MMM yyyy, HH:mm"), @ev.Location</small></li>
+            }
+        </ol>
+    </section>
+}
+else if (!string.IsNullOrWhiteSpace(Model.Code))
+{
+    <p class="card">No shipment has that code. Check it and try again.</p>
+}

@@ -1,0 +1,49 @@
+# EvokesExpress
+
+Courier and air-cargo management for Sri Lanka.
+
+**Stack:** ASP.NET MVC 5, .NET Framework 4.8, Entity Framework 6, SQL Server 2019.
+
+| Folder | What it holds |
+|---|---|
+| `src/EvokesExpress.Core` | Entities, EF6 context and business rules |
+| `src/EvokesExpress.Web` | MVC controllers, view models and pages |
+| `tests/EvokesExpress.Tests` | Tests that run on a real SQL Server |
+| `database` | SQL scripts, run in number order |
+
+## Working now (stage 1)
+
+- Sign-in with lockout, forced first password change, six user levels, audit log
+- Customers and users
+- Outbound, inbound and domestic job booking, with chargeable weight
+- Status updates; couriers see only their own jobs
+- Public tracking by random code, with no personal details
+
+See [the roadmap](docs/ROADMAP.md) for the rest.
+
+## Run it on your computer
+
+Needs Visual Studio 2022 with the **ASP.NET and web development** workload and the .NET Framework 4.8 targeting pack.
+
+1. Create a database named `EvokesExpress` and run `database/001_initial.sql` on it.
+2. In `src/EvokesExpress.Web`, copy `connectionStrings.example.config` to `connectionStrings.config` and edit it.
+3. Copy `appSettings.example.config` to `appSettings.local.config` and enter a setup key of 20 or more random characters.
+4. Open `EvokesExpress.sln`, set `EvokesExpress.Web` as the startup project and press F5.
+5. Open `/Account/Setup` to create the first administrator, then clear the setup key.
+
+Both copied files hold secrets. Git ignores them.
+
+## Put it on shared Windows hosting
+
+1. Check that the plan offers ASP.NET 4.8, SQL Server 2019 and SSL.
+2. Create the database in the control panel and run `database/001_initial.sql`.
+3. Turn on SSL. The site sends every visitor to https.
+4. In Visual Studio, publish `EvokesExpress.Web` in **Release** with the host's Web Deploy or FTP profile, with the live connection string and setup key in place.
+5. Give the site write access to `App_Data`, where errors are logged.
+6. Create the first administrator at `/Account/Setup`, then remove the setup key from the server.
+
+If the host handles SSL on a separate proxy, the https rule can cause a redirect loop. Ask the host before launch.
+
+## Changing the database
+
+EF does not change tables. Add a new numbered script in `database` and update the matching class in `EvokesExpress.Core`.

@@ -1,0 +1,9 @@
+@model LoginModel
+@{ ViewBag.Title = "Sign in"; }
+<form method="post" class="card narrow">
+    @Html.AntiForgeryToken()
+    <label>Username @Html.TextBoxFor(m => m.Username, new { autocomplete = "username", required = "required", autofocus = "autofocus" })</label>
+    <label>Password @Html.PasswordFor(m => m.Password, new { autocomplete = "current-password", required = "required" })</label>
+    <button>Sign in</button>
+    <p>@Html.ActionLink("Track a shipment", "Index", "Track")</p>
+</form>

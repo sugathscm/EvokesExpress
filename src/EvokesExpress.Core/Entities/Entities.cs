@@ -1,0 +1,139 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+
+namespace EvokesExpress.Core.Entities
+{
+    public class User
+    {
+        public int Id { get; set; }
+        public string Username { get; set; }
+        public string FullName { get; set; }
+        public string Role { get; set; }
+        public string PasswordHash { get; set; }
+        /// <summary>Changes with the password, which signs out every other session.</summary>
+        public string SecurityStamp { get; set; }
+        public bool MustChangePassword { get; set; }
+        public bool IsActive { get; set; }
+        public DateTime CreatedAt { get; set; }
+    }
+
+    public class LoginAttempt
+    {
+        public int Id { get; set; }
+        public string Username { get; set; }
+        public string IpAddress { get; set; }
+        public DateTime AttemptedAtUtc { get; set; }
+    }
+
+    public class Customer
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Phone { get; set; }
+        public string Email { get; set; }
+        public string Address { get; set; }
+        public string VatTin { get; set; }
+        public bool IsActive { get; set; }
+        public DateTime CreatedAt { get; set; }
+        [Timestamp] public byte[] RowVersion { get; set; }
+    }
+
+    public class ServiceType
+    {
+        [Key] public string Code { get; set; }
+        public string Name { get; set; }
+        public string JobType { get; set; }
+        public int VolumetricDivisor { get; set; }
+        public decimal RoundUpToKg { get; set; }
+    }
+
+    public class StatusType
+    {
+        [Key] public string Code { get; set; }
+        public int SortOrder { get; set; }
+        public string Name { get; set; }
+        public string PublicText { get; set; }
+        /// <summary>Letters of the job types that use this status: O, I, D.</summary>
+        public string JobTypes { get; set; }
+        public string Kind { get; set; }
+    }
+
+    public class Job
+    {
+        public Job()
+        {
+            Packages = new List<JobPackage>();
+            Events = new List<JobEvent>();
+        }
+
+        public int Id { get; set; }
+        public string JobNumber { get; set; }
+        public string TrackingCode { get; set; }
+        public string JobType { get; set; }
+        public string ServiceCode { get; set; }
+        public virtual ServiceType Service { get; set; }
+        public int CustomerId { get; set; }
+        public virtual Customer Customer { get; set; }
+        public DateTime JobDate { get; set; }
+        public string ShipperName { get; set; }
+        public string Origin { get; set; }
+        public string ConsigneeName { get; set; }
+        public string ConsigneePhone { get; set; }
+        public string ConsigneeAddress { get; set; }
+        public string Destination { get; set; }
+        public string Contents { get; set; }
+        public decimal CodAmount { get; set; }
+        public int? CourierId { get; set; }
+        public virtual User Courier { get; set; }
+        public int Pieces { get; set; }
+        public decimal ActualKg { get; set; }
+        public decimal VolumetricKg { get; set; }
+        public decimal ChargeableKg { get; set; }
+        public string StatusCode { get; set; }
+        public virtual StatusType Status { get; set; }
+        public string ReceivedBy { get; set; }
+        public int CreatedById { get; set; }
+        public virtual User CreatedBy { get; set; }
+        public DateTime CreatedAt { get; set; }
+        [Timestamp] public byte[] RowVersion { get; set; }
+        public virtual ICollection<JobPackage> Packages { get; set; }
+        public virtual ICollection<JobEvent> Events { get; set; }
+    }
+
+    public class JobPackage
+    {
+        public int Id { get; set; }
+        public int JobId { get; set; }
+        public virtual Job Job { get; set; }
+        public int Quantity { get; set; }
+        public decimal LengthCm { get; set; }
+        public decimal WidthCm { get; set; }
+        public decimal HeightCm { get; set; }
+        public decimal WeightKg { get; set; }
+    }
+
+    public class JobEvent
+    {
+        public int Id { get; set; }
+        public int JobId { get; set; }
+        public virtual Job Job { get; set; }
+        public string StatusCode { get; set; }
+        public virtual StatusType Status { get; set; }
+        public DateTime HappenedAt { get; set; }
+        public string Location { get; set; }
+        public string Note { get; set; }
+        public int UserId { get; set; }
+        public virtual User User { get; set; }
+    }
+
+    public class AuditEntry
+    {
+        public int Id { get; set; }
+        public DateTime HappenedAt { get; set; }
+        public int? UserId { get; set; }
+        public virtual User User { get; set; }
+        public string Action { get; set; }
+        public string Detail { get; set; }
+    }
+}

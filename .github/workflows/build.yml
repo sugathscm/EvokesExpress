@@ -1,0 +1,18 @@
+name: Build and test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/setup-msbuild@v2
+      - name: Use the example connection string
+        run: copy src\EvokesExpress.Web\connectionStrings.example.config src\EvokesExpress.Web\connectionStrings.config
+      - name: Build, including the pages
+        run: msbuild EvokesExpress.sln /restore /m /p:Configuration=Release /p:MvcBuildViews=true
+      - name: Start SQL Server LocalDB
+        run: sqllocaldb start MSSQLLocalDB
+      - name: Test
+        run: dotnet test tests\EvokesExpress.Tests\EvokesExpress.Tests.csproj --no-build -c Release

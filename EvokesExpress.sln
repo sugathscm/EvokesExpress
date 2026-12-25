@@ -1,0 +1,31 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EvokesExpress.Core", "src\EvokesExpress.Core\EvokesExpress.Core.csproj", "{3C1C1C0A-5D0E-4E0F-8B7A-1F2E3D4C5B01}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EvokesExpress.Web", "src\EvokesExpress.Web\EvokesExpress.Web.csproj", "{7B0E6F0C-6B0B-4B53-9C1B-2D3D0A5F1E02}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EvokesExpress.Tests", "tests\EvokesExpress.Tests\EvokesExpress.Tests.csproj", "{5E2D4C3B-8A9F-4D1E-A6B7-0C1D2E3F4A03}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{3C1C1C0A-5D0E-4E0F-8B7A-1F2E3D4C5B01}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3C1C1C0A-5D0E-4E0F-8B7A-1F2E3D4C5B01}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3C1C1C0A-5D0E-4E0F-8B7A-1F2E3D4C5B01}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3C1C1C0A-5D0E-4E0F-8B7A-1F2E3D4C5B01}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7B0E6F0C-6B0B-4B53-9C1B-2D3D0A5F1E02}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7B0E6F0C-6B0B-4B53-9C1B-2D3D0A5F1E02}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7B0E6F0C-6B0B-4B53-9C1B-2D3D0A5F1E02}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7B0E6F0C-6B0B-4B53-9C1B-2D3D0A5F1E02}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5E2D4C3B-8A9F-4D1E-A6B7-0C1D2E3F4A03}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5E2D4C3B-8A9F-4D1E-A6B7-0C1D2E3F4A03}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5E2D4C3B-8A9F-4D1E-A6B7-0C1D2E3F4A03}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5E2D4C3B-8A9F-4D1E-A6B7-0C1D2E3F4A03}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

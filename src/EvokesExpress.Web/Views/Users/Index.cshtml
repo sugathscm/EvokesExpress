@@ -1,0 +1,30 @@
+@model IList<User>
+@{
+    ViewBag.Title = "Users";
+    var me = ViewBag.CurrentUser as User;
+}
+<p>@Html.ActionLink("New user", "Create", new { id = "" }, new { @class = "button" })</p>
+<div class="card scroll">
+    <table>
+        <thead><tr><th>Username</th><th>Name</th><th>User level</th><th>Active</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var u in Model)
+            {
+                <tr>
+                    <td>@u.Username</td><td>@u.FullName</td><td>@(u.Role == "CustomerService" ? "Customer service" : u.Role)</td><td>@(u.IsActive ? "Yes" : "No")</td>
+                    <td>
+                        @if (u.Id != me.Id)
+                        {
+                            using (Html.BeginForm("SetActive", "Users", new { id = u.Id }, FormMethod.Post))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="active" value="@(u.IsActive ? "false" : "true")">
+                                <button class="secondary">@(u.IsActive ? "Switch off" : "Switch on")</button>
+                            }
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

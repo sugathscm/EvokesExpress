@@ -1,0 +1,49 @@
+@model JobListModel
+@{
+    ViewBag.Title = "Jobs";
+    var user = ViewBag.CurrentUser as User;
+}
+<form class="card bar" action="@Url.Action("Index")">
+    <label>Job, tracking code, name or phone @Html.TextBoxFor(m => m.Search)</label>
+    <button>Search</button>
+    @if (UserLevels.Can(user, Permission.CreateJobs))
+    {
+        @Html.ActionLink("New job", "Create", new { id = "" }, new { @class = "button" })
+    }
+</form>
+<div class="card scroll">
+    @if (Model.Jobs.Count == 0)
+    {
+        <p>No jobs found.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>Job</th><th>Date</th><th>Customer</th><th>Consignee</th><th>Route</th><th class="n">Chargeable kg</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var job in Model.Jobs)
+                {
+                    <tr>
+                        <td>@Html.ActionLink(job.JobNumber, "Details", new { id = job.Id })</td>
+                        <td class="nowrap">@job.JobDate.ToString("dd MMM yyyy")</td>
+                        <td>@job.Customer.Name</td>
+                        <td>@job.ConsigneeName</td>
+                        <td>@job.Origin to @job.Destination</td>
+                        <td class="n">@job.ChargeableKg.ToString("0.###")</td>
+                        <td><span class="tag @job.Status.Kind.ToLowerInvariant()">@job.Status.Name</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    <p>
+        @if (Model.Page > 1)
+        {
+            @Html.ActionLink("Newer", "Index", new { search = Model.Search, page = Model.Page - 1 })
+        }
+        @if (Model.HasNext)
+        {
+            @Html.ActionLink("Older", "Index", new { search = Model.Search, page = Model.Page + 1 })
+        }
+    </p>
+</div>

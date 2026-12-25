@@ -1,0 +1,43 @@
+@{
+    var company = System.Configuration.ConfigurationManager.AppSettings["CompanyName"];
+    var user = ViewBag.CurrentUser as User;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewBag.Title | @company</title>
+    <link rel="stylesheet" href="@Url.Content("~/Content/app.css")">
+</head>
+<body>
+    <header>
+        <a class="brand" href="@(user == null ? Url.Action("Index", "Track") : Url.Action("Index", "Jobs"))">@company</a>
+        @if (user != null)
+        {
+            <nav>
+                @Html.ActionLink("Jobs", "Index", "Jobs")
+                @if (UserLevels.Can(user, Permission.SeeCustomers))
+                {
+                    @Html.ActionLink("Customers", "Index", "Customers")
+                }
+                @if (UserLevels.Can(user, Permission.ManageUsers))
+                {
+                    @Html.ActionLink("Users", "Index", "Users")
+                }
+                @Html.ActionLink(user.FullName, "Password", "Account")
+                @using (Html.BeginForm("Logout", "Account", new { id = "" }, FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <button class="link">Sign out</button>
+                }
+            </nav>
+        }
+    </header>
+    <main>
+        <h1>@ViewBag.Title</h1>
+        @Html.ValidationSummary(false, "", new { @class = "error", role = "alert" })
+        @RenderBody()
+    </main>
+</body>
+</html>
