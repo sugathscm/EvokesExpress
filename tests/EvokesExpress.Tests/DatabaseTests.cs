@@ -217,6 +217,45 @@ namespace EvokesExpress.Tests
         }
 
         [TestMethod]
+        public void Bulk_status_updates_each_job_once_and_reports_problems()
+        {
+            var jobs = new JobService(_db);
+            var first = jobs.Create(_operations, Input(), "EX");
+            var second = jobs.Create(_operations, Input(), "EX");
+            var closed = jobs.Create(_operations, Input(), "EX");
+            jobs.UpdateStatus(_rider, closed.Id, "DELIVERED", "Kandy", "S. Fernando", null);
+            var scanned = first.JobNumber + "-1\r\n" + first.JobNumber + "-2\n" + second.TrackingCode.ToLowerInvariant() + "\n\nNOPE\n" + closed.JobNumber;
+
+            var results = jobs.UpdateMany(_operations, scanned, "OFD", "Kandy", null);
+            Assert.AreEqual(4, results.Count);
+            Assert.AreEqual(2, results.Count(r => r.Problem == null));
+            Assert.AreEqual("Not found.", results.Single(r => r.Code == "NOPE").Problem);
+            Assert.AreEqual("This job is closed.", results.Single(r => r.JobNumber == closed.JobNumber).Problem);
+            using (var fresh = new EvokesExpressContext(Connection(Name)))
+            {
+                Assert.AreEqual("OFD", fresh.Jobs.Single(j => j.Id == first.Id).StatusCode);
+                Assert.AreEqual("OFD", fresh.Jobs.Single(j => j.Id == second.Id).StatusCode);
+                Assert.AreEqual("DELIVERED", fresh.Jobs.Single(j => j.Id == closed.Id).StatusCode);
+                Assert.AreEqual(2, fresh.JobEvents.Count(e => e.JobId == first.Id));
+            }
+            Assert.AreEqual("Already at this status.", jobs.UpdateMany(_operations, first.JobNumber, "OFD", "Kandy", null).Single().Problem);
+        }
+
+        [TestMethod]
+        public void Bulk_status_rules_are_enforced()
+        {
+            var jobs = new JobService(_db);
+            var number = jobs.Create(_operations, Input(), "EX").JobNumber;
+            Refused(() => jobs.UpdateMany(_accountant, number, "OFD", "Kandy", null));
+            Refused(() => jobs.UpdateMany(_operations, " \n ", "OFD", "Kandy", null));
+            Refused(() => jobs.UpdateMany(_operations, number, "OFD", "", null));
+            Refused(() => jobs.UpdateMany(_operations, number, "DELIVERED", "Kandy", null));
+            Refused(() => jobs.UpdateMany(_operations, string.Join("\n", Enumerable.Range(1, 301)), "OFD", "Kandy", null));
+            Assert.AreEqual("Not found.", jobs.UpdateMany(_otherRider, number, "OFD", "Kandy", null).Single().Problem);
+            Assert.IsNotNull(jobs.UpdateMany(_operations, number, "ARRIVED", "Kandy", null).Single().Problem); // flight status on a domestic job
+        }
+
+        [TestMethod]
         public void Job_list_filters()
         {
             var jobs = new JobService(_db);

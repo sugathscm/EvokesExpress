@@ -56,6 +56,10 @@
         </table>
     }
     <p>
+        @if (Model.Jobs.Count > 0)
+        {
+            @Html.ActionLink("Export CSV", "Export", PageLink(1))
+        }
         @if (Model.Page > 1)
         {
             @Html.ActionLink("Newer", "Index", PageLink(Model.Page - 1))

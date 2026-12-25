@@ -16,7 +16,12 @@
         @if (user != null)
         {
             <nav>
-                @Html.ActionLink("Jobs", "Index", "Jobs")
+                @Html.ActionLink("Jobs", "Index", "Jobs", new { id = "" }, null)
+                @if (UserLevels.Can(user, Permission.UpdateStatus))
+                {
+                    @Html.ActionLink("Status update", "BulkStatus", "Jobs", new { id = "" }, null)
+                }
+                @Html.ActionLink("Converter", "Converter", "Jobs", new { id = "" }, null)
                 @if (UserLevels.Can(user, Permission.SeeCustomers))
                 {
                     @Html.ActionLink("Customers", "Index", "Customers")

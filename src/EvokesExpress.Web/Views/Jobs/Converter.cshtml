@@ -1,0 +1,46 @@
+@model ConverterModel
+@{
+    ViewBag.Title = "Volumetric converter";
+    var sizeUnits = new[] { new SelectListItem { Value = "False", Text = "Centimetres" }, new SelectListItem { Value = "True", Text = "Inches" } };
+    var weightUnits = new[] { new SelectListItem { Value = "False", Text = "Kilograms" }, new SelectListItem { Value = "True", Text = "Pounds" } };
+}
+<p>Compare actual and volumetric weight. Nothing here is saved.</p>
+<form method="post" class="card">
+    @Html.AntiForgeryToken()
+    <div class="grid">
+        <label>Sizes in @Html.DropDownListFor(m => m.Inches, sizeUnits)</label>
+        <label>Weight in @Html.DropDownListFor(m => m.Pounds, weightUnits)</label>
+        <label>Divisor (cm³ per kg) @Html.TextBoxFor(m => m.Divisor, new { required = "required", inputmode = "numeric" })<small>5000 for express courier, 6000 for air cargo.</small></label>
+        <label>Round up to (kg) @Html.TextBoxFor(m => m.RoundUpToKg, new { required = "required", inputmode = "decimal" })</label>
+    </div>
+    <div class="scroll">
+        <table>
+            <thead><tr><th>Packages</th><th>Length</th><th>Width</th><th>Height</th><th>Weight each</th></tr></thead>
+            <tbody>
+                @for (var i = 0; i < Model.Packages.Count; i++)
+                {
+                    <tr>
+                        <td>@Html.TextBoxFor(m => m.Packages[i].Quantity, new { inputmode = "numeric", aria_label = "Packages, line " + (i + 1) })</td>
+                        <td>@Html.TextBoxFor(m => m.Packages[i].LengthCm, new { inputmode = "decimal", aria_label = "Length, line " + (i + 1) })</td>
+                        <td>@Html.TextBoxFor(m => m.Packages[i].WidthCm, new { inputmode = "decimal", aria_label = "Width, line " + (i + 1) })</td>
+                        <td>@Html.TextBoxFor(m => m.Packages[i].HeightCm, new { inputmode = "decimal", aria_label = "Height, line " + (i + 1) })</td>
+                        <td>@Html.TextBoxFor(m => m.Packages[i].WeightKg, new { inputmode = "decimal", aria_label = "Weight each, line " + (i + 1) })</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <button>Work out weight</button>
+</form>
+@if (Model.Result != null)
+{
+    <section class="card stats" role="status">
+        <div><small>Packages</small><b>@Model.Result.Pieces</b></div>
+        <div><small>Actual kg</small><b>@Model.Result.ActualKg.ToString("0.###")</b></div>
+        <div><small>Volumetric kg</small><b>@Model.Result.VolumetricKg.ToString("0.###")</b></div>
+        <div><small>Cubic metres</small><b>@Model.CubicMetres.ToString("0.0000")</b></div>
+        <div><small>Cubic feet</small><b>@((Model.CubicMetres * 35.3146667m).ToString("0.00"))</b></div>
+        <div><small>Chargeable lb</small><b>@((Model.Result.ChargeableKg / 0.45359237m).ToString("0.###"))</b></div>
+        <div><small>Chargeable kg</small><b>@Model.Result.ChargeableKg.ToString("0.###")</b></div>
+    </section>
+}

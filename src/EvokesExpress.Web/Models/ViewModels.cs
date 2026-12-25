@@ -103,6 +103,41 @@ namespace EvokesExpress.Web.Models
         [StringLength(255)] public string Note { get; set; }
     }
 
+    public class BulkStatusModel
+    {
+        [Required, StringLength(10000), Display(Name = "Jobs")] public string Codes { get; set; }
+        [Required, Display(Name = "New status")] public string StatusCode { get; set; }
+        [Required, StringLength(120)] public string Location { get; set; }
+        [StringLength(255)] public string Note { get; set; }
+        public IEnumerable<SelectListItem> StatusChoices { get; set; }
+        public IList<ScanResult> Results { get; set; }
+    }
+
+    public class ConverterModel
+    {
+        public ConverterModel()
+        {
+            Packages = new List<PackageRow>();
+            Divisor = 5000;
+            RoundUpToKg = 0.5m;
+        }
+
+        public bool Inches { get; set; }
+        public bool Pounds { get; set; }
+        [Range(1, 100000)] public int Divisor { get; set; }
+        [Range(0.001, 1000), Display(Name = "Round up to (kg)")] public decimal RoundUpToKg { get; set; }
+        public List<PackageRow> Packages { get; set; }
+        public WeightResult Result { get; set; }
+        public decimal CubicMetres { get; set; }
+    }
+
+    public class LabelsModel
+    {
+        public Job Job { get; set; }
+        /// <summary>One entry for each box, in order.</summary>
+        public IList<JobPackage> Boxes { get; set; }
+    }
+
     public class JobListModel
     {
         public string Search { get; set; }
