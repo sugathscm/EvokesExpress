@@ -8,12 +8,13 @@
 }
 <div class="card scroll">
     <table>
-        <thead><tr><th>Username</th><th>Name</th><th>User level</th><th>Active</th><th></th></tr></thead>
+        <thead><tr><th>Username</th><th>Name</th><th>User level</th><th>Branch</th><th>Active</th><th></th><th></th></tr></thead>
         <tbody>
             @foreach (var u in Model)
             {
                 <tr>
-                    <td>@u.Username</td><td>@u.FullName</td><td>@UserLevels.Label(u.Role)</td><td>@(u.IsActive ? "Yes" : "No")</td>
+                    <td>@u.Username</td><td>@u.FullName</td><td>@UserLevels.Label(u.Role)</td><td>@(u.Branch == null ? "" : u.Branch.Name)</td><td>@(u.IsActive ? "Yes" : "No")</td>
+                    <td>@Html.ActionLink("Edit", "Edit", new { id = u.Id }, new { aria_label = "Edit " + u.Username })</td>
                     <td>
                         @if (u.Id != me.Id)
                         {

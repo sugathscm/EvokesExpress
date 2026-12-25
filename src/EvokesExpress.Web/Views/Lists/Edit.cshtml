@@ -1,0 +1,39 @@
+@model ListEditModel
+@{ ViewBag.Title = Model.List.Single ? Model.List.Title : (string.IsNullOrEmpty(Model.Key) ? "New " : "Edit ") + Model.List.Singular; }
+<form method="post" class="card grid">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="key" value="@Model.Key">
+    @foreach (var f in Model.List.Fields)
+    {
+        var value = Model.Values[f.Name];
+        var locked = f.Fixed && !string.IsNullOrEmpty(Model.Key);
+        if (f.Kind == FieldKind.YesNo)
+        {
+            <label class="check"><input type="checkbox" name="@f.Name" value="true" checked="@(value != null && value.ToLowerInvariant() == "true")"> @f.Label</label>
+        }
+        else
+        {
+            <label class="@(f.Kind == FieldKind.LongText ? "wide" : null)">
+                @f.Label
+                @if (f.Kind == FieldKind.Choice)
+                {
+                    @Html.DropDownList(f.Name, Model.Choices[f.Name], "Choose", locked ? (object)new { disabled = "disabled", id = f.Name } : new { id = f.Name })
+                }
+                else if (f.Kind == FieldKind.LongText)
+                {
+                    <textarea name="@f.Name" rows="4" maxlength="@f.MaxLength">@value</textarea>
+                }
+                else if (f.Kind == FieldKind.Date)
+                {
+                    <input type="date" name="@f.Name" value="@value">
+                }
+                else
+                {
+                    <input name="@f.Name" value="@value" required="@f.Required" disabled="@locked" maxlength="@(f.MaxLength > 0 ? f.MaxLength.ToString() : null)" inputmode="@(f.Kind == FieldKind.Number ? "decimal" : f.PadTo > 0 ? "numeric" : null)">
+                }
+                @if (f.Hint != null) {<small>@f.Hint</small>}
+            </label>
+        }
+    }
+    <button>Save</button>
+</form>

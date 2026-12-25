@@ -16,6 +16,10 @@ namespace EvokesExpress.Core.Entities
         public bool MustChangePassword { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }
+        public int? BranchId { get; set; }
+        public virtual Branch Branch { get; set; }
+        public int? StaffId { get; set; }
+        public virtual StaffMember Staff { get; set; }
     }
 
     public class LoginAttempt
@@ -46,6 +50,7 @@ namespace EvokesExpress.Core.Entities
         public string JobType { get; set; }
         public int VolumetricDivisor { get; set; }
         public decimal RoundUpToKg { get; set; }
+        public bool IsActive { get; set; }
     }
 
     public class StatusType
@@ -57,6 +62,8 @@ namespace EvokesExpress.Core.Entities
         /// <summary>Letters of the job types that use this status: O, I, D.</summary>
         public string JobTypes { get; set; }
         public string Kind { get; set; }
+        public bool ShowOnTracking { get; set; }
+        public bool IsActive { get; set; }
     }
 
     public class Job
@@ -135,5 +142,6 @@ namespace EvokesExpress.Core.Entities
         public virtual User User { get; set; }
         public string Action { get; set; }
         public string Detail { get; set; }
+        public string IpAddress { get; set; }
     }
 }

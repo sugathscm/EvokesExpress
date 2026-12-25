@@ -21,6 +21,8 @@ Courier and air-cargo management for Sri Lanka.
 - Printed waybills, a barcode label for each box, and the job list as CSV
 - Status update for many jobs at once, and a volumetric weight converter
 - Status updates; couriers see only their own jobs
+- Lists of countries, districts, towns, airports, airlines, staff, services, statuses and branches, with CSV import and export
+- Company settings and an activity log
 - Public tracking by random code, with no personal details
 
 See [the roadmap](docs/ROADMAP.md) for the rest.
@@ -29,7 +31,7 @@ See [the roadmap](docs/ROADMAP.md) for the rest.
 
 Needs Visual Studio 2022 with the **ASP.NET and web development** workload and the .NET Framework 4.8 targeting pack.
 
-1. Create a database named `EvokesExpress` and run `database/001_initial.sql` on it.
+1. Create a database named `EvokesExpress` and run the scripts in `database` on it, in number order.
 2. In `src/EvokesExpress.Web`, copy `connectionStrings.example.config` to `connectionStrings.config` and edit it.
 3. Copy `appSettings.example.config` to `appSettings.local.config` and enter a setup key of 20 or more random characters.
 4. Open `EvokesExpress.sln`, set `EvokesExpress.Web` as the startup project and press F5.
@@ -40,7 +42,7 @@ Both copied files hold secrets. Git ignores them.
 ## Put it on shared Windows hosting
 
 1. Check that the plan offers ASP.NET 4.8, SQL Server 2019 and SSL.
-2. Create the database in the control panel and run `database/001_initial.sql`.
+2. Create the database in the control panel and run the scripts in `database`, in number order.
 3. Turn on SSL. The site sends every visitor to https.
 4. In Visual Studio, publish `EvokesExpress.Web` in **Release** with the host's Web Deploy or FTP profile, with the live connection string and setup key in place.
 5. Give the site write access to `App_Data`, where errors are logged.
@@ -50,4 +52,4 @@ If the host handles SSL on a separate proxy, the https rule can cause a redirect
 
 ## Changing the database
 
-EF does not change tables. Add a new numbered script in `database` and update the matching class in `EvokesExpress.Core`.
+EF does not change tables. Add a new numbered script in `database` and update the matching class in `EvokesExpress.Core`. An existing database needs only the scripts it has not run yet. Back it up first. For a simple list, also add an entry in `ListCatalog`, which gives it its pages.

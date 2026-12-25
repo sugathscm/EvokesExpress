@@ -1,11 +1,13 @@
 @{
-    var company = System.Configuration.ConfigurationManager.AppSettings["CompanyName"];
+    var company = ViewBag.Company.CompanyName;
     var user = ViewBag.CurrentUser as User;
     var menu = user != null && !user.MustChangePassword;
     var controller = Convert.ToString(ViewContext.RouteData.Values["controller"]);
     var action = Convert.ToString(ViewContext.RouteData.Values["action"]);
-    var group = controller == "Overview" ? "Overview" : controller == "Customers" ? "Client services" : controller == "Users" ? "Administration" : controller == "Account" ? "Account" : "Operations";
-    var detail = controller == "Overview" && user != null ? UserLevels.Label(user.Role) : controller == "Jobs" ? "Jobs" : null;
+    var listKey = controller == "Lists" ? Convert.ToString(ViewContext.RouteData.Values["id"]) : null;
+    var currentList = listKey == null ? null : ListCatalog.Find(listKey);
+    var group = controller == "Overview" ? "Overview" : controller == "Customers" ? "Client services" : currentList != null ? currentList.Group : controller == "Users" || controller == "Activity" ? "Setup" : controller == "Account" ? "Account" : "Operations";
+    var detail = controller == "Overview" && user != null ? UserLevels.Label(user.Role) : controller == "Jobs" ? "Jobs" : currentList != null ? currentList.Title : null;
     var jobs = controller == "Jobs";
     var otherJobPage = action == "Create" || action == "BulkStatus" || action == "Converter";
 }
@@ -89,10 +91,21 @@
                 <h2>Client services</h2>
                 @Item(controller == "Customers", "Customers", "Index", "Customers", "M3 21h18M5 21V4h10v17m0-13h4v13M9 8h2m-2 4h2m-2 4h2", 0)
             }
+            @foreach (var lists in ListCatalog.All.Where(l => UserLevels.Can(user, l.Permission)).GroupBy(l => l.Group))
+            {
+                <h2>@lists.Key</h2>
+                foreach (var l in lists)
+                {
+                    <a href="@Url.Action("Index", "Lists", new { id = l.Key })" aria-current="@(l.Key == listKey ? "page" : null)">@Icon("M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", null)<span>@l.Title</span></a>
+                }
+            }
             @if (UserLevels.Can(user, Permission.ManageUsers))
             {
-                <h2>Administration</h2>
                 @Item(controller == "Users", "Users", "Index", "Users", "M4 20v-1a7 7 0 0 1 14 0v1M11 3a4 4 0 1 0 .01 0M18 9l2 2 3-4", 0)
+            }
+            @if (UserLevels.Can(user, Permission.SeeActivityLog))
+            {
+                @Item(controller == "Activity", "Activity", "Index", "Activity log", "M12 3a9 9 0 1 0 .01 0M12 7v5l3 2", 0)
             }
         </nav>
     }
@@ -111,6 +124,10 @@
                     <div class="actions">@RenderSection("Actions")</div>
                 }
             </div>
+            @if (TempData["Notice"] != null)
+            {
+                <p class="notice" role="status">@TempData["Notice"]</p>
+            }
             @Html.ValidationSummary(false, "", new { @class = "error", role = "alert" })
             @RenderBody()
         </main>
