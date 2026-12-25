@@ -1,0 +1,58 @@
+@model BillModel
+@{
+    var b = Model.Bill;
+    var unpaid = b.IsVoid ? 0 : b.Total - b.Settled;
+    ViewBag.Title = b.Number;
+}
+@section Actions {
+    @if (Model.CanEdit && unpaid > 0)
+    {
+        @Html.ActionLink("Pay", "New", "Payments", new { id = "", partyId = b.PartyId, currency = b.Currency }, new { @class = "button" })
+    }
+}
+<div class="split">
+    <div>
+        <section class="card scroll">@Html.Partial("_CostRows", b.Lines)</section>
+        @if (Model.CanEdit && b.Settled == 0)
+        {
+            using (Html.BeginForm("Void", "Bills", new { id = b.Id }, FormMethod.Post, new { @class = "card bar" }))
+            {
+                @Html.AntiForgeryToken()
+                <label>Reason for voiding <input name="reason" maxlength="150" required></label>
+                <button class="secondary">Void</button>
+            }
+        }
+    </div>
+    <section class="card">
+        <p>@Html.Partial("_State", BillingService.State(b))</p>
+        <dl>
+            <dt>Unpaid</dt><dd><b>@b.Currency @unpaid.ToString("N2")</b></dd>
+            <dt>Supplier</dt><dd>@b.Party.Name</dd>
+            <dt>Their number</dt><dd>@b.SupplierNumber</dd>
+            <dt>Date</dt><dd>@b.PostedOn.ToString("dd MMM yyyy")</dd>
+            <dt>Due</dt><dd>@b.DueOn.ToString("dd MMM yyyy")</dd>
+            @if (b.Currency != "LKR")
+            {
+                <dt>In rupees</dt><dd>@b.TotalLkr.ToString("N2") at @b.ExchangeRate.ToString("0.######")</dd>
+            }
+            @if (b.Request != null)
+            {
+                <dt>Request</dt><dd>@Html.ActionLink(b.Request.Number, "Details", "Requests", new { id = b.RequestId }, null)</dd>
+            }
+            @if (b.Notes != null)
+            {
+                <dt>Notes</dt><dd>@b.Notes</dd>
+            }
+            <dt>Entered by</dt><dd>@b.CreatedBy.FullName</dd>
+            @if (b.IsVoid)
+            {
+                <dt>Void because</dt><dd>@b.VoidReason</dd>
+            }
+        </dl>
+        @if (Model.SettledBy.Count > 0)
+        {
+            <h2 class="gap">Paid by</h2>
+            <dl>@foreach (var s in Model.SettledBy) {<dt>@Html.ActionLink(s.Text, "Details", s.Controller, new { id = s.Id }, null)</dt><dd>@s.Amount.ToString("N2")<small>@s.Date.ToString("dd MMM yyyy")</small></dd>}</dl>
+        }
+    </section>
+</div>

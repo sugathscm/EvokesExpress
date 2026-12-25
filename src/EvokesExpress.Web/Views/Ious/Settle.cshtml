@@ -1,0 +1,17 @@
+@model IouSettleModel
+@{ ViewBag.Title = "Settle " + Model.Iou.Number; }
+<p>@Model.Iou.Holder.FullName still holds <b>LKR @Model.Iou.Balance.ToString("N2")</b>. If the bills come to more than that, the rest is paid back from the account you choose.</p>
+<form method="post">
+    @Html.AntiForgeryToken()
+    <section class="card scroll">
+        <h2>Bills handed in</h2>
+        @Html.Partial("_CostLines", Model.Lines)
+        <p><button class="secondary" name="more" value="1" formnovalidate>Add lines</button></p>
+    </section>
+    <section class="card grid">
+        <label>Date <input type="date" name="Date" value="@(Model.Date.HasValue ? Model.Date.Value.ToString("yyyy-MM-dd") : "")" required></label>
+        <label>Cash returned <input name="Returned" value="@(Model.Returned.HasValue ? Model.Returned.Value.ToString("0.00") : "")" inputmode="decimal"></label>
+        <label>Cash or bank account @Html.DropDownListFor(m => m.AccountCode, Model.AccountChoices, "Choose")</label>
+        <button>Save settlement</button>
+    </section>
+</form>

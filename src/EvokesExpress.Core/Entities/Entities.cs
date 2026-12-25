@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace EvokesExpress.Core.Entities
 {
@@ -9,7 +10,10 @@ namespace EvokesExpress.Core.Entities
         public int Id { get; set; }
         public string Username { get; set; }
         public string FullName { get; set; }
+        /// <summary>The name of the user level.</summary>
         public string Role { get; set; }
+        /// <summary>Must be loaded, or the user may do nothing.</summary>
+        [ForeignKey("Role")] public virtual UserLevel Level { get; set; }
         public string PasswordHash { get; set; }
         /// <summary>Changes with the password, which signs out every other session.</summary>
         public string SecurityStamp { get; set; }

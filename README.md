@@ -29,6 +29,8 @@ Courier and air-cargo management for Sri Lanka.
 - A chart of accounts, journals that always balance, the general ledger, and a date up to which the books are closed
 - Tax and plain invoices, credit notes, receipts, customer statements and credit limits
 - Cash on delivery, held for the customer until it is paid over
+- Cash advances (IOU), payment and purchase requests, supplier bills and payments
+- Job costing, and user levels with their own permissions and approval limits
 - Public tracking by random code, with no personal details
 
 See [the roadmap](docs/ROADMAP.md) for the rest.

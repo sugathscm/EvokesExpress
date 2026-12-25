@@ -167,6 +167,10 @@ namespace EvokesExpress.Core.Entities
         public virtual Payment Payment { get; set; }
         public int? InvoiceId { get; set; }
         public virtual Invoice Invoice { get; set; }
+        public int? BillId { get; set; }
+        public virtual Bill Bill { get; set; }
+        /// <summary>The invoice or the bill.</summary>
+        [NotMapped] public IOpenDocument Document { get { return (IOpenDocument)Invoice ?? Bill; } }
         public decimal Amount { get; set; }
         public decimal AmountLkr { get; set; }
     }

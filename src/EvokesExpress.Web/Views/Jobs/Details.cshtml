@@ -71,6 +71,10 @@
         {
             @Html.Partial("_Charges", Model.Charges)
         }
+        @if (Model.Costing != null)
+        {
+            @Html.Partial("_Costing", Model.Costing)
+        }
     </div>
     <section class="card">
         <h2>Status</h2>

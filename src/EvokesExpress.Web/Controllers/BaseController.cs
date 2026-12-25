@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data.Entity;
 using System.Linq;
 using System.Text;
 using System.Web;
@@ -77,7 +78,7 @@ namespace EvokesExpress.Web.Controllers
             if (identity == null || !identity.IsAuthenticated) { return null; }
             var username = identity.Name;
             var stamp = identity.Ticket.UserData;
-            return _db.Users.SingleOrDefault(u => u.Username == username && u.SecurityStamp == stamp && u.IsActive);
+            return _db.Users.Include(u => u.Level).SingleOrDefault(u => u.Username == username && u.SecurityStamp == stamp && u.IsActive);
         }
 
         protected void IssueTicket(User user)
@@ -105,6 +106,21 @@ namespace EvokesExpress.Web.Controllers
         {
             return _db.Customers.AsNoTracking().Where(c => (c.IsActive && (c.IsCustomer || c.IsAgent)) || c.Id == currentId).OrderBy(c => c.Name).Select(c => new { c.Id, c.Name, c.Code }).ToList()
                 .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.Name + " (" + c.Code + ")" }).ToList();
+        }
+
+        /// <summary>Active suppliers and agents.</summary>
+        protected List<SelectListItem> Suppliers()
+        {
+            return _db.Customers.AsNoTracking().Where(c => c.IsActive && (c.IsSupplier || c.IsAgent)).OrderBy(c => c.Name).Select(c => new { c.Id, c.Name, c.Code }).ToList()
+                .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.Name + " (" + c.Code + ")" }).ToList();
+        }
+
+        /// <summary>Gives a form its blank cost lines, six more when asked, and the choices for them.</summary>
+        protected void FillLines(List<CostLineInput> lines, bool more)
+        {
+            var wanted = more ? lines.Count + 6 : 4;
+            while (lines.Count < wanted) { lines.Add(new CostLineInput()); }
+            ViewBag.Costs = CostLines.Choices(_db);
         }
 
         protected List<SelectListItem> CurrencyChoices()

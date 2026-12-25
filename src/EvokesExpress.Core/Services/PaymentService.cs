@@ -22,7 +22,7 @@ namespace EvokesExpress.Core.Services
         public string Notes { get; set; }
     }
 
-    /// <summary>Money received from customers. It settles invoices now or later.</summary>
+    /// <summary>Money received from customers settles their invoices, and money paid to suppliers settles their bills, now or later.</summary>
     public class PaymentService
     {
         public static readonly string[] Methods = { "Bank transfer", "Cash", "Cheque", "Card", "Online payment" };
@@ -36,12 +36,13 @@ namespace EvokesExpress.Core.Services
         }
 
         public static string Kind(bool isReceipt) { return isReceipt ? "Receipt" : "Payment"; }
-        public static Permission See(bool isReceipt) { return Permission.SeeBilling; }
-        public static Permission Edit(bool isReceipt) { return Permission.EditBilling; }
+        public static Permission See(bool isReceipt) { return isReceipt ? Permission.SeeBilling : Permission.SeePayables; }
+        public static Permission Edit(bool isReceipt) { return isReceipt ? Permission.EditBilling : Permission.EditPayables; }
 
-        /// <summary>The unpaid documents of a customer in one currency, oldest first.</summary>
+        /// <summary>The unpaid invoices or bills in one currency, oldest first.</summary>
         public IList<IOpenDocument> Open(bool isReceipt, int partyId, string currency)
         {
+            if (!isReceipt) { return _db.Bills.Where(b => b.PartyId == partyId && b.Currency == currency && !b.IsVoid && b.Settled < b.Total).OrderBy(b => b.DueOn).ThenBy(b => b.Id).ToList<IOpenDocument>(); }
             return _db.Invoices.Where(i => i.PartyId == partyId && i.Currency == currency && !i.IsVoid && i.Settled < i.Total).OrderBy(i => i.DueOn).ThenBy(i => i.Id).ToList<IOpenDocument>();
         }
 
@@ -118,7 +119,7 @@ namespace EvokesExpress.Core.Services
                 payment.VoidReason = reason;
                 foreach (var match in payment.Matches)
                 {
-                    var document = Document(match);
+                    var document = match.Document;
                     document.Settled -= match.Amount;
                     document.SettledLkr -= match.AmountLkr;
                 }
@@ -148,18 +149,11 @@ namespace EvokesExpress.Core.Services
                 document.SettledLkr += atDocument;
                 payment.Matched += amount;
                 payment.MatchedLkr += atPayment;
-                payment.Matches.Add(NewMatch(document, amount, atDocument));
+                payment.Matches.Add(new PaymentMatch { InvoiceId = payment.IsReceipt ? document.Id : (int?)null, BillId = payment.IsReceipt ? (int?)null : document.Id, Amount = amount, AmountLkr = atDocument });
                 gain += atPayment - atDocument;
             }
             return gain;
         }
-
-        private static PaymentMatch NewMatch(IOpenDocument document, decimal amount, decimal rupees)
-        {
-            return new PaymentMatch { InvoiceId = document.Id, Amount = amount, AmountLkr = rupees };
-        }
-
-        private static IOpenDocument Document(PaymentMatch match) { return match.Invoice; }
 
         /// <summary>A plus amount is a debit for money in, and a credit for money out.</summary>
         private static JournalLine Entry(Payment payment, string account, decimal amount)
@@ -170,7 +164,7 @@ namespace EvokesExpress.Core.Services
 
         private Payment Load(User user, int id)
         {
-            var payment = _db.Payments.Include(p => p.Matches.Select(m => m.Invoice)).SingleOrDefault(p => p.Id == id);
+            var payment = _db.Payments.Include(p => p.Matches.Select(m => m.Invoice)).Include(p => p.Matches.Select(m => m.Bill)).SingleOrDefault(p => p.Id == id);
             if (payment == null) { throw new BusinessException("Not found."); }
             UserLevels.Demand(user, Edit(payment.IsReceipt));
             if (payment.IsVoid) { throw new BusinessException(payment.Number + " is already void."); }

@@ -11,3 +11,6 @@ src/EvokesExpress.Web/connectionStrings.config
 src/EvokesExpress.Web/appSettings.local.config
 src/EvokesExpress.Web/App_Data/*
 !src/EvokesExpress.Web/App_Data/.gitkeep
+_publish/
+PublishProfiles/
+first-sign-in.*.txt

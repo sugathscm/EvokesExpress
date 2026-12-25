@@ -61,7 +61,7 @@ main{max-width:1580px;padding:24px clamp(16px,2.5vw,46px) 40px}main:focus{outlin
 .eo-public main{max-width:760px;margin:auto}.eo-public .narrow{margin-inline:auto;max-width:none}
 .card{min-width:0;margin:0 0 16px;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-1)}
 .card>:first-child{margin-top:0}.card>:last-child{margin-bottom:0}.split p:first-child{margin-top:0}.narrow{max-width:440px}.medium{max-width:600px}.scroll{overflow-x:auto}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.row h2{margin:0}h2.gap{margin-top:22px}h3{margin:18px 0 8px;font-size:15px}.card .bar{margin-top:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.row h2{margin:0}h2.gap{margin-top:22px}h3{margin:18px 0 8px;font-size:15px}.card .bar{margin-top:14px}.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}.levels fieldset{margin:0;padding:0;border:0;min-width:0}.levels legend{margin-bottom:8px;font-weight:600}.levels .check{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px;font-weight:400}.levels .check input{flex:none;width:auto;margin-top:3px}
 
 /* Forms and buttons */
 label{display:block;margin-bottom:14px;font-size:13.5px;font-weight:540}

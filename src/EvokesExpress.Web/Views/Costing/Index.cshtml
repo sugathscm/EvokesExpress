@@ -1,0 +1,39 @@
+@model CostingListModel
+@{ ViewBag.Title = "Job costing"; }
+@helper Percent(decimal income, decimal cost)
+{
+    var margin = JobCostRow.Margin(income, cost);
+    @(margin.HasValue ? margin.Value.ToString("0.0") + "%" : "")
+}
+@section Actions {
+    @Html.ActionLink("Export CSV", "Export", new { id = "", from = Model.From.Value.ToString("yyyy-MM-dd"), to = Model.To.Value.ToString("yyyy-MM-dd"), type = Model.Type, partyId = Model.PartyId }, new { @class = "button secondary" })
+}
+<p>In rupees, before tax. Income and cost come from the ledger.</p>
+<form class="card bar" action="@Url.Action("Index")">
+    <label>Jobs from <input type="date" name="From" value="@Model.From.Value.ToString("yyyy-MM-dd")"></label>
+    <label>To <input type="date" name="To" value="@Model.To.Value.ToString("yyyy-MM-dd")"></label>
+    <label>Type @Html.DropDownList("Type", new SelectList(new[] { new { Key = "O", Name = "Outbound" }, new { Key = "I", Name = "Inbound" }, new { Key = "D", Name = "Domestic" } }, "Key", "Name", Model.Type), "All")</label>
+    <label>Customer @Html.DropDownListFor(m => m.PartyId, Model.Customers, "All")</label>
+    <button>Show</button>
+</form>
+<div class="card scroll">
+    @if (Model.Rows.Count == 0)
+    {
+        <p>No jobs in these dates.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>Job</th><th>Customer</th><th class="n">Kg</th><th class="n">Not billed</th><th class="n">Income</th><th class="n">Expected cost</th><th class="n">Cost</th><th class="n">Profit</th><th class="n">Margin</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    <tr><td class="nowrap">@Html.ActionLink(r.JobNumber, "Details", "Jobs", new { id = r.JobId }, null)<small>@r.JobDate.ToString("dd MMM yyyy")</small></td><td>@r.Customer</td><td class="n">@r.Kg.ToString("0.###")</td><td class="n">@r.NotBilled.ToString("N2")</td><td class="n">@r.Income.ToString("N2")</td>
+                        <td class="n">@r.ExpectedCost.ToString("N2")</td><td class="n">@r.Cost.ToString("N2")</td><td class="n">@r.Profit.ToString("N2")</td><td class="n">@Percent(r.Income, r.Cost)</td></tr>
+                }
+                <tr class="total"><td colspan="2">Total, @Model.Rows.Count jobs</td><td class="n">@Model.Rows.Sum(r => r.Kg).ToString("0.###")</td><td class="n">@Model.Rows.Sum(r => r.NotBilled).ToString("N2")</td><td class="n">@Model.Rows.Sum(r => r.Income).ToString("N2")</td>
+                    <td class="n">@Model.Rows.Sum(r => r.ExpectedCost).ToString("N2")</td><td class="n">@Model.Rows.Sum(r => r.Cost).ToString("N2")</td><td class="n">@Model.Rows.Sum(r => r.Profit).ToString("N2")</td><td class="n">@Percent(Model.Rows.Sum(r => r.Income), Model.Rows.Sum(r => r.Cost))</td></tr>
+            </tbody>
+        </table>
+    }
+</div>

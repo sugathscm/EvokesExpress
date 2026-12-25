@@ -33,7 +33,7 @@
 {
     <section class="card">
         <h2>@(p.IsVoid ? "Was matched to" : "Matched to")</h2>
-        <dl>@foreach (var m in p.Matches) {<dt>@Html.ActionLink(m.Invoice.Number, "Details", "Invoices", new { id = m.InvoiceId }, null)</dt><dd>@m.Amount.ToString("N2")</dd>}</dl>
+        <dl>@foreach (var m in p.Matches) {<dt>@Html.ActionLink(m.Document.Number, "Details", p.IsReceipt ? "Invoices" : "Bills", new { id = m.Document.Id }, null)</dt><dd>@m.Amount.ToString("N2")</dd>}</dl>
     </section>
 }
 @if (Model.Open.Count > 0)

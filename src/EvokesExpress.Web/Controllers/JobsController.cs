@@ -225,6 +225,18 @@ namespace EvokesExpress.Web.Controllers
         }
 
         /// <summary>Null for people who may not see prices.</summary>
+        private JobCostModel Costing(Job job)
+        {
+            if (!UserLevels.Can(CurrentUser, Permission.SeeCosting)) { return null; }
+            var service = new CostingService(Db);
+            FillLines(new List<CostLineInput>(), false);
+            return new JobCostModel
+            {
+                Job = job, Totals = service.Rows(CurrentUser, Db.Jobs.Where(j => j.Id == job.Id)).Single(), Estimates = service.Estimates(job.Id), Actual = service.Actual(job.Id),
+                CanEdit = UserLevels.Can(CurrentUser, Permission.EditCharges), CanRequest = UserLevels.Can(CurrentUser, Permission.RequestMoney), Suppliers = Suppliers(), Currencies = CurrencyChoices()
+            };
+        }
+
         private ChargesModel Charges(Job job)
         {
             if (!UserLevels.Can(CurrentUser, Permission.SeePrices)) { return null; }
@@ -370,6 +382,7 @@ namespace EvokesExpress.Web.Controllers
             {
                 Job = job,
                 Charges = Charges(job),
+                Costing = Costing(job),
                 Update = update,
                 Events = Db.JobEvents.AsNoTracking().Include(e => e.Status).Include(e => e.User).Where(e => e.JobId == id).OrderByDescending(e => e.HappenedAt).ThenByDescending(e => e.Id).ToList(),
                 CanUpdate = job.Status.Kind != "Done" && UserLevels.Can(CurrentUser, Permission.UpdateStatus),

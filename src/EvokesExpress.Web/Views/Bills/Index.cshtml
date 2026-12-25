@@ -1,0 +1,38 @@
+@model BillListModel
+@{ ViewBag.Title = "Supplier bills"; }
+@section Actions {
+    @if (UserLevels.Can((User)ViewBag.CurrentUser, Permission.EditPayables))
+    {
+        @Html.ActionLink("New bill", "New", new { id = "" }, new { @class = "button" })
+    }
+    @Html.ActionLink("Export CSV", "Export", new { id = "", search = Model.Search, state = Model.State, from = Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : null, to = Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : null }, new { @class = "button secondary" })
+}
+<form class="card bar" action="@Url.Action("Index")">
+    <label>Search <input name="Search" value="@Model.Search" placeholder="Number or name"></label>
+    <label>State @Html.DropDownList("State", new SelectList(new[] { "Unpaid", "Overdue", "Paid", "Void" }, Model.State), "All")</label>
+    <label>From <input type="date" name="From" value="@(Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : "")"></label>
+    <label>To <input type="date" name="To" value="@(Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : "")"></label>
+    <button>Show</button>
+</form>
+<div class="card scroll">
+    @if (Model.Rows.Count == 0)
+    {
+        <p>Nothing found.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>Bill</th><th>Date</th><th>Due</th><th>Supplier</th><th class="n">Total</th><th class="n">Unpaid</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var x in Model.Rows)
+                {
+                    <tr><td class="nowrap">@Html.ActionLink(x.Number, "Details", new { id = x.Id })<small>@x.SupplierNumber</small></td><td class="nowrap">@x.PostedOn.ToString("dd MMM yyyy")</td><td class="nowrap">@x.DueOn.ToString("dd MMM yyyy")</td><td>@x.Party.Name</td><td class="n nowrap">@x.Currency @x.Total.ToString("N2")</td><td class="n">@(x.IsVoid ? "0.00" : (x.Total - x.Settled).ToString("N2"))</td><td>@Html.Partial("_State", BillingService.State(x))</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (Model.IsCut)
+    {
+        <p>Only the latest @Model.Rows.Count are shown. Search, or choose dates.</p>
+    }
+</div>

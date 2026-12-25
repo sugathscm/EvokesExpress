@@ -1,0 +1,31 @@
+@model LevelModel
+@{ ViewBag.Title = Model.IsNew ? "New user level" : "Edit " + Model.Input.Name; }
+<form method="post">
+    @Html.AntiForgeryToken()
+    <section class="card grid">
+        @if (Model.IsNew)
+        {
+            <label>Name @Html.TextBoxFor(m => m.Input.Name, new { maxlength = 40, required = "required" })<small>It cannot be changed later.</small></label>
+        }
+        else
+        {
+            @Html.HiddenFor(m => m.Input.Name)
+        }
+        <label>What it is for @Html.TextBoxFor(m => m.Input.Description, new { maxlength = 200 })</label>
+        <label>Approval limit (LKR) @Html.TextBoxFor(m => m.Input.ApprovalLimit, "{0:0.00}", new { inputmode = "decimal", required = "required" })<small>The largest request this level can approve.</small></label>
+    </section>
+    <section class="card levels">
+        @foreach (var g in UserLevels.Choices.GroupBy(c => c.Group))
+        {
+            <fieldset>
+                <legend>@g.Key</legend>
+                @foreach (var c in g)
+                {
+                    <label class="check"><input type="checkbox" name="Input.Permissions" value="@c.Permission" checked="@Model.Input.Permissions.Contains(c.Permission)"> <span>@c.Text</span></label>
+                }
+            </fieldset>
+        }
+    </section>
+    <p>A change applies at once to everyone with this level. Some permissions switch on others that they need.</p>
+    <button>Save user level</button>
+</form>
