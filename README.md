@@ -31,6 +31,8 @@ Courier and air-cargo management for Sri Lanka.
 - Cash on delivery, held for the customer until it is paid over
 - Cash advances (IOU), payment and purchase requests, supplier bills and payments
 - Job costing, and user levels with their own permissions and approval limits
+- Reports to view, print or export: trial balance, profit and loss, balance sheet, VAT and SSCL, aging, open advances, COD, sales and shipments
+- An overview with money figures, requests waiting for you and the latest updates
 - Public tracking by random code, with no personal details
 
 See [the roadmap](docs/ROADMAP.md) for the rest.

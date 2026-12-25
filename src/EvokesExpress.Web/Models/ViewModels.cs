@@ -230,6 +230,10 @@ namespace EvokesExpress.Web.Models
         public int OutForDelivery { get; set; }
         /// <summary>Null for couriers, who see only their own jobs.</summary>
         public int? NotAssigned { get; set; }
+        public int DeliveredToday { get; set; }
+        public IList<Figure> Figures { get; set; }
+        public IList<ToDo> Waiting { get; set; }
+        public IList<JobEvent> Latest { get; set; }
         /// <summary>The oldest job with a problem, or else the oldest without a courier.</summary>
         public Job Next { get; set; }
         public IList<Job> Jobs { get; set; }

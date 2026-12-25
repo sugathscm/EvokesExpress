@@ -1,0 +1,31 @@
+@model Report
+@{ var plain = ViewBag.Paper != null; }
+@helper Cell(object value)
+{
+    if (value is decimal) {@(((decimal)value).ToString("N2"))}
+    else if (value is double) {@(((double)value).ToString("#,0.###"))}
+    else if (value is DateTime) {@(((DateTime)value).ToString("dd MMM yyyy"))}
+    else {@value}
+}
+<table class="@(plain ? "lines" : "")">
+    <thead><tr>@foreach (var c in Model.Columns) {<th class="@(c.StartsWith("#") ? "n" : "")">@c.TrimStart('#')</th>}</tr></thead>
+    <tbody>
+        @foreach (var r in Model.Rows)
+        {
+            if (r.Style == "heading")
+            {
+                <tr class="heading"><th colspan="@Model.Columns.Length">@r.Cells[0]</th></tr>
+            }
+            else
+            {
+                var link = plain || r.Link == null ? -1 : Array.FindIndex(r.Cells, x => x is string);
+                <tr class="@(r.Style == "total" ? plain ? "sum" : "total" : "")">
+                    @for (var i = 0; i < r.Cells.Length; i++)
+                    {
+                        <td class="@(Model.Columns[i].StartsWith("#") ? "n" : r.Cells[i] is DateTime ? "nowrap" : "")">@if (i == link) {<a href="@Url.Content("~/" + r.Link)">@r.Cells[i]</a>} else {@Cell(r.Cells[i])}</td>
+                    }
+                </tr>
+            }
+        }
+    </tbody>
+</table>

@@ -25,7 +25,7 @@ namespace EvokesExpress.Web.Infrastructure
     public static class Menu
     {
         private const string ListIcon = "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01";
-        private static readonly string[] Groups = { "Operations", "Billing", "Costs", "Accounts", "Client services", "Databases", "Setup" };
+        private static readonly string[] Groups = { "Operations", "Billing", "Costs", "Accounts", "Reports", "Client services", "Databases", "Setup" };
 
         private static readonly MenuPage[] Pages =
         {
@@ -48,6 +48,7 @@ namespace EvokesExpress.Web.Infrastructure
             Page("Costs", "Payments", "Payments", "Index", "M3 6h18v12H3zM3 10h18M7 15h4", Permission.SeePayables),
             Page("Accounts", "Journals", "Ledger", "Journals", "M5 3h14v18H5zM9 3v18M12 8h4m-4 4h4", Permission.SeeAccounts),
             Page("Accounts", "General ledger", "Ledger", "Index", "M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14", Permission.SeeAccounts),
+            Page("Reports", "Reports", "Reports", "Index", "M4 4h16v16H4zM8 16v-4M12 16V8M16 16v-6", Permission.SeeAllJobs),
             Page("Client services", "Rate cards", "RateCards", "Index", "M4 4h16v16H4zM4 9h16M9 9v11M13 13h4m-4 3h4", Permission.ManageRateCards),
             Page("Client services", "Rate quote", "RateCards", "Quote", "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01", Permission.SeePrices),
             Page("Setup", "Users", "Users", "Index", "M4 20v-1a7 7 0 0 1 14 0v1M11 3a4 4 0 1 0 .01 0M18 9l2 2 3-4", Permission.ManageUsers),
