@@ -30,7 +30,7 @@ namespace EvokesExpress.Core.Services
         {
             username = (username ?? "").Trim().ToLowerInvariant();
             fullName = (fullName ?? "").Trim();
-            if (!Regex.IsMatch(username, @"\A[a-z0-9._-]{3,50}\z")) { throw new BusinessException("The username needs 3 to 50 letters or numbers."); }
+            if (!Regex.IsMatch(username, @"\A(?=.{3,50}\z)[a-z0-9._+-]+(@[a-z0-9-]+(\.[a-z0-9-]+)+)?\z")) { throw new BusinessException("Use an email address, or 3 to 50 letters or numbers, as the username."); }
             if (fullName.Length == 0 || fullName.Length > 120) { throw new BusinessException("Enter the full name."); }
             if (role == null || !UserLevels.All.Contains(role)) { throw new BusinessException("Choose a user level."); }
             CheckStrength(password);

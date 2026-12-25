@@ -273,6 +273,19 @@ namespace EvokesExpress.Tests
         }
 
         [TestMethod]
+        public void Usernames_may_be_email_addresses()
+        {
+            var users = new UserService(_db);
+            var admin = _db.Users.First(u => u.Role == UserLevels.Administrator);
+            var user = users.Create(admin, " Office@Example.com ", "Office", UserLevels.Administrator, "Example-pass-1");
+            Assert.AreEqual("office@example.com", user.Username);
+            foreach (var bad in new[] { "ab", "a b@example.com", "office@", "@example.com", "a@b@example.com", "office@example", new string('a', 45) + "@a.com" })
+            {
+                Refused(() => users.Create(admin, bad, "Office", UserLevels.Administrator, "Example-pass-1"));
+            }
+        }
+
+        [TestMethod]
         public void Only_administrators_manage_users()
         {
             var users = new UserService(_db);
