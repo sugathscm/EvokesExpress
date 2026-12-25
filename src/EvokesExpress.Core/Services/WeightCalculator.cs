@@ -10,6 +10,7 @@ namespace EvokesExpress.Core.Services
         public decimal WidthCm { get; set; }
         public decimal HeightCm { get; set; }
         public decimal WeightKg { get; set; }
+        public string Description { get; set; }
     }
 
     public class WeightResult

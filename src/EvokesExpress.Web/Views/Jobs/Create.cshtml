@@ -1,7 +1,8 @@
 @model JobCreateModel
-@{ ViewBag.Title = "New job"; }
+@{ ViewBag.Title = "New " + JobService.JobTypes[Model.JobType].ToLowerInvariant() + " job"; }
 <form method="post">
     @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.JobType)
     @Html.Partial("_Fields", Model)
     <button>Save job</button>
 </form>

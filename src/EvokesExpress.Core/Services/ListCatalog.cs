@@ -135,6 +135,16 @@ namespace EvokesExpress.Core.Services
             },
             new ListDefinition
             {
+                Key = "currencies", Title = "Currencies", Singular = "currency", Group = "Setup", Type = typeof(Currency), KeyName = "Code", MatchOn = new[] { "Code" },
+                Check = row => ((Currency)row).Code != "LKR" || (((Currency)row).RateToLkr == 1 && ((Currency)row).IsActive) ? null : "The rupee must stay active, with a rate of 1.",
+                Fields = new[]
+                {
+                    Code("Code", "Code", "[A-Z]{3}", "The currency code has 3 letters."), Text("Name", "Currency", 60, true),
+                    Hint(NotRequired(Number("RateToLkr", "Rupees for one", 0.000001m, 1000000, 6)), "Leave blank until you know the rate. The currency cannot be used for prices before that."), Active()
+                }
+            },
+            new ListDefinition
+            {
                 Key = "branches", Title = "Branches", Singular = "branch", Group = "Setup", Type = typeof(Branch), KeyName = "Id", MatchOn = new[] { "Code" },
                 Fields = new[]
                 {
@@ -220,6 +230,7 @@ namespace EvokesExpress.Core.Services
         private static ListField Fixed(ListField field) { field.Fixed = true; return field; }
         private static ListField FormOnly(ListField field) { field.FormOnly = true; return field; }
         private static ListField Required(ListField field) { field.Required = true; return field; }
+        private static ListField NotRequired(ListField field) { field.Required = false; return field; }
         private static ListField Hint(ListField field, string hint) { field.Hint = hint; return field; }
     }
 }

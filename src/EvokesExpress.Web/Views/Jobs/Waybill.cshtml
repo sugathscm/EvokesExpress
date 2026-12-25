@@ -14,8 +14,8 @@
             <td colspan="2"><h1>Waybill</h1>@Html.Raw(Barcode.Svg(Model.JobNumber))<p class="code">@Model.JobNumber</p></td>
         </tr>
         <tr>
-            <td colspan="2"><small>Shipper</small><p><b>@Model.ShipperName</b></p><p>@Model.Origin</p></td>
-            <td colspan="2"><small>Consignee</small><p><b>@Model.ConsigneeName</b></p><p>@Model.ConsigneeAddress</p><p>@Model.Destination</p><p>@Model.ConsigneePhone</p></td>
+            <td colspan="2"><small>Shipper</small><p><b>@Model.ShipperName</b></p><p>@Model.ShipperAddress</p><p>@Model.Origin</p><p>@Model.ShipperPhone</p></td>
+            <td colspan="2"><small>Consignee</small><p><b>@Model.ConsigneeName</b></p><p>@Model.ConsigneeAddress</p><p>@Model.Destination @Model.ConsigneePostalCode</p><p>@Model.ConsigneePhone</p></td>
         </tr>
         <tr>
             <td><small>Date</small>@Model.JobDate.ToString("dd MMM yyyy")</td>
@@ -23,6 +23,15 @@
             <td><small>From</small>@Model.Origin</td>
             <td><small>To</small>@Model.Destination</td>
         </tr>
+        @if (Model.JobType != "D")
+        {
+            <tr>
+                <td><small>Master AWB</small>@Model.MasterAwb</td>
+                <td><small>Flight</small>@Model.FlightNumber @(Model.FlightDate.HasValue ? Model.FlightDate.Value.ToString("dd MMM yyyy") : "")</td>
+                <td><small>Agent AWB</small>@Model.AgentReference</td>
+                <td><small>HS code and incoterm</small>@Model.HsCode @Model.Incoterm</td>
+            </tr>
+        }
         <tr>
             <td><small>Packages</small>@Model.Pieces</td>
             <td><small>Actual weight</small>@Model.ActualKg.ToString("0.###") kg</td>
@@ -30,8 +39,10 @@
             <td><small>Chargeable weight</small><b>@Model.ChargeableKg.ToString("0.###") kg</b></td>
         </tr>
         <tr>
-            <td colspan="2"><small>Contents</small>@Model.Contents</td>
-            <td colspan="2"><small>Collect on delivery</small>@(Model.CodAmount > 0 ? "LKR " + Model.CodAmount.ToString("N2") : "None")</td>
+            <td><small>Contents</small>@Model.Contents</td>
+            <td><small>Declared value</small>@(Model.DeclaredValue > 0 ? Model.DeclaredCurrency + " " + Model.DeclaredValue.ToString("N2") : "None")</td>
+            <td><small>Payment</small>@JobService.PaymentTypes[Model.PaymentType]</td>
+            <td><small>Collect on delivery</small>@(Model.CodAmount > 0 ? "LKR " + Model.CodAmount.ToString("N2") : "None")</td>
         </tr>
         <tr>
             <td colspan="4">

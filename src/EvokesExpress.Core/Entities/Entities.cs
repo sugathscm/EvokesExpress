@@ -91,6 +91,37 @@ namespace EvokesExpress.Core.Entities
         public string Destination { get; set; }
         public string Contents { get; set; }
         public decimal CodAmount { get; set; }
+        public int BranchId { get; set; }
+        public virtual Branch Branch { get; set; }
+        public string CustomerReference { get; set; }
+        /// <summary>Credit account, Cash from the shipper, or Collect from the consignee.</summary>
+        public string PaymentType { get; set; }
+        public string ShipperPhone { get; set; }
+        public string ShipperAddress { get; set; }
+        public string ShipperCountry { get; set; }
+        /// <summary>Set when Origin is a town from the list, which gives the price zone.</summary>
+        public int? OriginTownId { get; set; }
+        public virtual Town OriginTown { get; set; }
+        public string ConsigneeCountry { get; set; }
+        public string ConsigneePostalCode { get; set; }
+        public int? DestinationTownId { get; set; }
+        public virtual Town DestinationTown { get; set; }
+        public string OriginAirport { get; set; }
+        public string DestinationAirport { get; set; }
+        /// <summary>Airline prefix, dash, 8 digits.</summary>
+        public string MasterAwb { get; set; }
+        public string AirlineCode { get; set; }
+        public string FlightNumber { get; set; }
+        public DateTime? FlightDate { get; set; }
+        /// <summary>The overseas agent's own air waybill or tracking number.</summary>
+        public string AgentReference { get; set; }
+        public string CusDecNumber { get; set; }
+        public string HsCode { get; set; }
+        public string Incoterm { get; set; }
+        public string ContentsType { get; set; }
+        public decimal DeclaredValue { get; set; }
+        public string DeclaredCurrency { get; set; }
+        public string Remarks { get; set; }
         public int? CourierId { get; set; }
         public virtual User Courier { get; set; }
         public int Pieces { get; set; }
@@ -118,6 +149,7 @@ namespace EvokesExpress.Core.Entities
         public decimal WidthCm { get; set; }
         public decimal HeightCm { get; set; }
         public decimal WeightKg { get; set; }
+        public string Description { get; set; }
     }
 
     public class JobEvent

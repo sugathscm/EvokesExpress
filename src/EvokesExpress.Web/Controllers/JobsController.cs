@@ -15,6 +15,7 @@ namespace EvokesExpress.Web.Controllers
         private const int BlankPackageRows = 5;
         private const int MaxLabels = 500;
         private const int MaxExport = 20000;
+        private const string HomeAirport = "CMB";
 
         [Needs(Permission.SeeJobs)]
         public ActionResult Index(JobListModel model)
@@ -46,12 +47,14 @@ namespace EvokesExpress.Web.Controllers
             var rows = new List<object[]>
             {
                 new object[] { "Job", "Date", "Tracking code", "Service", "Customer", "Shipper", "From", "Consignee", "Consignee phone", "To", "Contents",
-                    "Courier", "Packages", "Actual kg", "Volumetric kg", "Chargeable kg", "COD LKR", "Status", "Received by" }
+                    "Courier", "Packages", "Actual kg", "Volumetric kg", "Chargeable kg", "COD LKR", "Status", "Received by",
+                    "Type", "Customer reference", "Payment", "Master AWB", "Flight", "Flight date", "Agent AWB", "Declared value", "Declared currency" }
             };
             rows.AddRange(jobs.Select(j => new object[]
             {
                 j.JobNumber, j.JobDate, j.TrackingCode, j.Service.Name, j.Customer.Name, j.ShipperName, j.Origin, j.ConsigneeName, j.ConsigneePhone, j.Destination, j.Contents,
-                j.Courier == null ? "" : j.Courier.FullName, j.Pieces, j.ActualKg, j.VolumetricKg, j.ChargeableKg, j.CodAmount, j.Status.Name, j.ReceivedBy
+                j.Courier == null ? "" : j.Courier.FullName, j.Pieces, j.ActualKg, j.VolumetricKg, j.ChargeableKg, j.CodAmount, j.Status.Name, j.ReceivedBy,
+                JobService.JobTypes[j.JobType], j.CustomerReference, JobService.PaymentTypes[j.PaymentType], j.MasterAwb, j.FlightNumber, j.FlightDate, j.AgentReference, j.DeclaredValue, j.DeclaredCurrency
             }));
             Db.Audit(CurrentUser.Id, "job.export", jobs.Count + " jobs");
             Db.SaveChanges();
@@ -88,7 +91,7 @@ namespace EvokesExpress.Web.Controllers
             if (!ModelState.IsValid) { return BulkStatusView(model); }
             try
             {
-                model.Results = new JobService(Db).UpdateMany(CurrentUser, model.Codes, model.StatusCode, model.Location, model.Note);
+                model.Results = new JobService(Db).UpdateMany(CurrentUser, model.Codes, model.StatusCode, model.Location, model.Note, model.HappenedAt);
                 ModelState.Remove("Codes");
                 model.Codes = null;
             }
@@ -107,16 +110,8 @@ namespace EvokesExpress.Web.Controllers
         public ActionResult Converter(ConverterModel model)
         {
             if (!ModelState.IsValid) { return ConverterView(model); }
-            var toCm = model.Inches ? 2.54m : 1m;
-            var toKg = model.Pounds ? 0.45359237m : 1m;
             var packages = Inputs(model.Packages);
-            foreach (var p in packages)
-            {
-                p.LengthCm *= toCm;
-                p.WidthCm *= toCm;
-                p.HeightCm *= toCm;
-                p.WeightKg *= toKg;
-            }
+            ToMetric(packages, model.Inches, model.Pounds);
             try
             {
                 model.Result = WeightCalculator.Calculate(packages, model.Divisor, model.RoundUpToKg);
@@ -127,14 +122,20 @@ namespace EvokesExpress.Web.Controllers
         }
 
         [Needs(Permission.CreateJobs)]
-        public ActionResult Create()
+        public ActionResult Create(string type)
         {
-            return FormView("Create", new JobCreateModel(), null);
+            if (type == null || !JobService.JobTypes.ContainsKey(type)) { return View("ChooseType"); }
+            return FormView("Create", new JobCreateModel
+            {
+                JobType = type, JobDate = Clock.Now.Date, BranchId = CurrentUser.BranchId, DeclaredCurrency = type == "D" ? "LKR" : "USD",
+                OriginAirport = type == "O" ? HomeAirport : null, DestinationAirport = type == "I" ? HomeAirport : null
+            }, null);
         }
 
         [HttpPost, Needs(Permission.CreateJobs)]
         public ActionResult Create(JobCreateModel model)
         {
+            if (model.JobType == null || !JobService.JobTypes.ContainsKey(model.JobType)) { return View("ChooseType"); }
             if (!ModelState.IsValid) { return FormView("Create", model, null); }
             try
             {
@@ -154,16 +155,8 @@ namespace EvokesExpress.Web.Controllers
             var job = OpenJob(id);
             if (job == null) { return HttpNotFound(); }
             if (job.Status.Kind == "Done") { return RedirectToAction("Details", new { id }); }
-            var model = new JobEditModel
-            {
-                Id = job.Id, RowVersion = job.RowVersion, ServiceCode = job.ServiceCode, CustomerId = job.CustomerId, CourierId = job.CourierId,
-                ShipperName = job.ShipperName, Origin = job.Origin, ConsigneeName = job.ConsigneeName, ConsigneePhone = job.ConsigneePhone,
-                ConsigneeAddress = job.ConsigneeAddress, Destination = job.Destination, Contents = job.Contents, CodAmount = job.CodAmount,
-                Packages = job.Packages.OrderBy(p => p.Id).Select(p => new PackageRow
-                {
-                    Quantity = p.Quantity, LengthCm = p.LengthCm, WidthCm = p.WidthCm, HeightCm = p.HeightCm, WeightKg = p.WeightKg
-                }).ToList()
-            };
+            var model = PropertyCopy.To(job, new JobEditModel());
+            model.Packages = job.Packages.OrderBy(p => p.Id).Select(p => PropertyCopy.To(p, new PackageRow())).ToList();
             model.Packages.Add(new PackageRow());
             return FormView("Edit", model, job);
         }
@@ -173,6 +166,7 @@ namespace EvokesExpress.Web.Controllers
         {
             var job = OpenJob(id);
             if (job == null) { return HttpNotFound(); }
+            model.JobType = job.JobType;
             if (!ModelState.IsValid) { return FormView("Edit", model, job); }
             try { new JobService(Db).Update(CurrentUser, id, ToInput(model), model.RowVersion); }
             catch (BusinessException error)
@@ -194,7 +188,7 @@ namespace EvokesExpress.Web.Controllers
         {
             update = update ?? new StatusUpdateModel();
             if (!ModelState.IsValid) { return DetailsView(id, update); }
-            try { new JobService(Db).UpdateStatus(CurrentUser, id, update.StatusCode, update.Location, update.ReceivedBy, update.Note); }
+            try { new JobService(Db).UpdateStatus(CurrentUser, id, update.StatusCode, update.Location, update.ReceivedBy, update.Note, update.HappenedAt); }
             catch (BusinessException error)
             {
                 ModelState.AddModelError("", error.Message);
@@ -205,7 +199,7 @@ namespace EvokesExpress.Web.Controllers
 
         private static JobFilter Filter(JobListModel model)
         {
-            return new JobFilter { Text = model.Search, StatusCode = model.Status, CourierId = model.Courier, From = model.From, To = model.To, Show = model.Show };
+            return new JobFilter { Text = model.Search, StatusCode = model.Status, CourierId = model.Courier, From = model.From, To = model.To, Show = model.Show, JobType = model.Type };
         }
 
         private Job PrintJob(int id)
@@ -237,7 +231,7 @@ namespace EvokesExpress.Web.Controllers
         {
             return rows.Where(p => !p.IsBlank).Take(50).Select(p => new PackageInput
             {
-                Quantity = p.Quantity ?? 0, LengthCm = p.LengthCm ?? 0, WidthCm = p.WidthCm ?? 0, HeightCm = p.HeightCm ?? 0, WeightKg = p.WeightKg ?? 0
+                Quantity = p.Quantity ?? 0, LengthCm = p.LengthCm ?? 0, WidthCm = p.WidthCm ?? 0, HeightCm = p.HeightCm ?? 0, WeightKg = p.WeightKg ?? 0, Description = p.Description
             }).ToList();
         }
 
@@ -249,14 +243,30 @@ namespace EvokesExpress.Web.Controllers
 
         private static NewJob ToInput(JobCreateModel model)
         {
-            return new NewJob
+            var input = PropertyCopy.To(model, new NewJob());
+            input.Packages = Inputs(model.Packages);
+            ToMetric(input.Packages, model.Inches, model.Pounds);
+            foreach (var p in input.Packages)
             {
-                ServiceCode = model.ServiceCode, CustomerId = model.CustomerId.Value, CourierId = model.CourierId,
-                ShipperName = model.ShipperName, Origin = model.Origin, ConsigneeName = model.ConsigneeName,
-                ConsigneePhone = model.ConsigneePhone, ConsigneeAddress = model.ConsigneeAddress, Destination = model.Destination,
-                Contents = model.Contents, CodAmount = model.CodAmount ?? 0,
-                Packages = Inputs(model.Packages)
-            };
+                p.LengthCm = decimal.Round(p.LengthCm, 2);
+                p.WidthCm = decimal.Round(p.WidthCm, 2);
+                p.HeightCm = decimal.Round(p.HeightCm, 2);
+                p.WeightKg = decimal.Round(p.WeightKg, 3);
+            }
+            return input;
+        }
+
+        private static void ToMetric(IEnumerable<PackageInput> packages, bool inches, bool pounds)
+        {
+            var toCm = inches ? 2.54m : 1m;
+            var toKg = pounds ? 0.45359237m : 1m;
+            foreach (var p in packages)
+            {
+                p.LengthCm *= toCm;
+                p.WidthCm *= toCm;
+                p.HeightCm *= toCm;
+                p.WeightKg *= toKg;
+            }
         }
 
         /// <summary>Active couriers, plus the one already on the job.</summary>
@@ -270,23 +280,36 @@ namespace EvokesExpress.Web.Controllers
         /// <summary>The booking form. Pass the saved job when editing, so its type, customer and courier stay available.</summary>
         private ActionResult FormView(string view, JobCreateModel model, Job job)
         {
-            var jobType = job == null ? null : job.JobType;
+            var type = model.JobType;
             var customerId = job == null ? 0 : job.CustomerId;
             var serviceCode = job == null ? null : job.ServiceCode;
+            var branchId = job == null ? 0 : job.BranchId;
             if (job != null) { ViewBag.JobNumber = job.JobNumber; }
             AddBlankRows(model.Packages);
-            model.ServiceChoices = Db.ServiceTypes.AsNoTracking().Where(s => (s.IsActive || s.Code == serviceCode) && (jobType == null || s.JobType == jobType)).OrderBy(s => s.JobType).ThenBy(s => s.Name).ToList()
-                .Select(s => new SelectListItem { Value = s.Code, Text = s.Name }).ToList();
-            model.CustomerChoices = Db.Customers.AsNoTracking().Where(c => c.IsActive || c.Id == customerId).OrderBy(c => c.Name).Select(c => new { c.Id, c.Name }).ToList()
-                .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.Name }).ToList();
-            model.CourierChoices = Couriers(job == null ? null : job.CourierId);
+            var places = new PlaceFinder(Db);
+            model.Choices = new JobChoices
+            {
+                Services = Db.ServiceTypes.AsNoTracking().Where(s => (s.IsActive || s.Code == serviceCode) && s.JobType == type).OrderBy(s => s.Name).ToList()
+                    .Select(s => new SelectListItem { Value = s.Code, Text = s.Name }).ToList(),
+                Customers = Db.Customers.AsNoTracking().Where(c => c.IsActive || c.Id == customerId).OrderBy(c => c.Name).Select(c => new { c.Id, c.Name }).ToList()
+                    .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.Name }).ToList(),
+                Couriers = Couriers(job == null ? null : job.CourierId),
+                Branches = Db.Branches.AsNoTracking().Where(b => b.IsActive || b.Id == branchId).OrderBy(b => b.Id).ToList()
+                    .Select(b => new SelectListItem { Value = b.Id.ToString(), Text = b.Name }).ToList(),
+                Countries = type == "D" ? null : Db.Countries.AsNoTracking().OrderBy(c => c.Name).ToList().Select(c => new SelectListItem { Value = c.Code, Text = c.Name }).ToList(),
+                Currencies = Db.Currencies.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.Code).ToList().Select(c => new SelectListItem { Value = c.Code, Text = c.Code }).ToList(),
+                Towns = places.TownNames(),
+                Airports = type == "D" ? null : Db.Airports.AsNoTracking().Include(a => a.Country).Where(a => a.IsActive).OrderBy(a => a.City).ToList()
+                    .Select(a => new SelectListItem { Value = a.Code, Text = a.City + ", " + a.Country.Name + ", " + a.Name }).ToList(),
+                Airlines = type == "D" ? null : Db.Airlines.AsNoTracking().Where(a => a.IsActive).OrderBy(a => a.Name).ToList().Select(a => new SelectListItem { Value = a.Code, Text = a.Name + " " + a.AwbPrefix }).ToList()
+            };
             return View(view, model);
         }
 
         private ActionResult DetailsView(int id, StatusUpdateModel update)
         {
             var job = new JobService(Db).VisibleTo(CurrentUser).AsNoTracking()
-                .Include(j => j.Customer).Include(j => j.Status).Include(j => j.Service).Include(j => j.Courier).Include(j => j.Packages)
+                .Include(j => j.Customer).Include(j => j.Status).Include(j => j.Service).Include(j => j.Courier).Include(j => j.Packages).Include(j => j.Branch)
                 .SingleOrDefault(j => j.Id == id);
             if (job == null) { return HttpNotFound(); }
             var jobType = job.JobType;
@@ -294,7 +317,7 @@ namespace EvokesExpress.Web.Controllers
             {
                 Job = job,
                 Update = update,
-                Events = Db.JobEvents.AsNoTracking().Include(e => e.Status).Include(e => e.User).Where(e => e.JobId == id).OrderByDescending(e => e.Id).ToList(),
+                Events = Db.JobEvents.AsNoTracking().Include(e => e.Status).Include(e => e.User).Where(e => e.JobId == id).OrderByDescending(e => e.HappenedAt).ThenByDescending(e => e.Id).ToList(),
                 CanUpdate = job.Status.Kind != "Done" && UserLevels.Can(CurrentUser, Permission.UpdateStatus),
                 CanEdit = job.Status.Kind != "Done" && UserLevels.Can(CurrentUser, Permission.CreateJobs),
                 StatusChoices = Db.StatusTypes.AsNoTracking().Where(s => s.IsActive && s.JobTypes.Contains(jobType) && s.Code != "BOOKED").OrderBy(s => s.SortOrder).ToList()

@@ -8,7 +8,7 @@
     {
         return new
         {
-            search = Model.Search, status = Model.Status, courier = Model.Courier, show = Model.Show, page,
+            search = Model.Search, type = Model.Type, status = Model.Status, courier = Model.Courier, show = Model.Show, page,
             from = Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : null,
             to = Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : null
         };
@@ -25,8 +25,9 @@
     }
 }
 <form class="card bar" action="@Url.Action("Index")">
-    <label>Search @Html.TextBoxFor(m => m.Search, new { placeholder = "Number, name or phone" })</label>
+    <label>Search @Html.TextBoxFor(m => m.Search, new { placeholder = "Number, AWB, name" })</label>
     <label>Show @Html.DropDownListFor(m => m.Show, new[] { new SelectListItem { Value = "Active", Text = "Open jobs" }, new SelectListItem { Value = "Problem", Text = "With a problem" } }, "All jobs")</label>
+    <label>Type @Html.DropDownListFor(m => m.Type, JobService.JobTypes.Select(t => new SelectListItem { Value = t.Key, Text = t.Value }), "All")</label>
     <label>Status @Html.DropDownListFor(m => m.Status, Model.StatusChoices, "All")</label>
     @if (Model.CourierChoices != null)
     {

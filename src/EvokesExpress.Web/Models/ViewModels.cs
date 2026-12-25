@@ -104,6 +104,7 @@ namespace EvokesExpress.Web.Models
         public decimal? WidthCm { get; set; }
         public decimal? HeightCm { get; set; }
         public decimal? WeightKg { get; set; }
+        [StringLength(100)] public string Description { get; set; }
 
         public bool IsBlank
         {
@@ -111,26 +112,67 @@ namespace EvokesExpress.Web.Models
         }
     }
 
+    /// <summary>The booking form. JobService checks what each job type needs. Names match NewJob and Job, so the values can be copied.</summary>
     public class JobCreateModel
     {
         public JobCreateModel() { Packages = new List<PackageRow>(); }
 
+        /// <summary>O, I or D.</summary>
+        public string JobType { get; set; }
         [Required, Display(Name = "Service")] public string ServiceCode { get; set; }
         [Required, Display(Name = "Customer to bill")] public int? CustomerId { get; set; }
         [Display(Name = "Courier")] public int? CourierId { get; set; }
-        [Required, StringLength(150), Display(Name = "Shipper name")] public string ShipperName { get; set; }
-        [Required, StringLength(80), Display(Name = "From (town or airport)")] public string Origin { get; set; }
-        [Required, StringLength(150), Display(Name = "Consignee name")] public string ConsigneeName { get; set; }
-        [Required, StringLength(40), Display(Name = "Consignee phone")] public string ConsigneePhone { get; set; }
-        [Required, StringLength(255), Display(Name = "Consignee address")] public string ConsigneeAddress { get; set; }
-        [Required, StringLength(80), Display(Name = "To (town or airport)")] public string Destination { get; set; }
-        [Required, StringLength(200)] public string Contents { get; set; }
+        [Display(Name = "Date")] public DateTime? JobDate { get; set; }
+        [Display(Name = "Branch")] public int? BranchId { get; set; }
+        public string CustomerReference { get; set; }
+        public string PaymentType { get; set; }
+        public string ShipperName { get; set; }
+        public string ShipperPhone { get; set; }
+        public string ShipperAddress { get; set; }
+        public string ShipperCountry { get; set; }
+        public string Origin { get; set; }
+        public string ConsigneeName { get; set; }
+        public string ConsigneePhone { get; set; }
+        public string ConsigneeAddress { get; set; }
+        public string ConsigneeCountry { get; set; }
+        public string ConsigneePostalCode { get; set; }
+        public string Destination { get; set; }
+        public string OriginAirport { get; set; }
+        public string DestinationAirport { get; set; }
+        public string MasterAwb { get; set; }
+        public string AirlineCode { get; set; }
+        public string FlightNumber { get; set; }
+        [Display(Name = "Flight date")] public DateTime? FlightDate { get; set; }
+        public string AgentReference { get; set; }
+        public string CusDecNumber { get; set; }
+        public string HsCode { get; set; }
+        public string Incoterm { get; set; }
+        public string ContentsType { get; set; }
+        public string Contents { get; set; }
+        [Display(Name = "Declared value")] public decimal? DeclaredValue { get; set; }
+        public string DeclaredCurrency { get; set; }
         [Display(Name = "COD to collect (LKR)")] public decimal? CodAmount { get; set; }
+        public string Remarks { get; set; }
+        public bool Inches { get; set; }
+        public bool Pounds { get; set; }
         public List<PackageRow> Packages { get; set; }
 
-        public IEnumerable<SelectListItem> ServiceChoices { get; set; }
-        public IEnumerable<SelectListItem> CustomerChoices { get; set; }
-        public IEnumerable<SelectListItem> CourierChoices { get; set; }
+        public JobChoices Choices { get; set; }
+    }
+
+    /// <summary>Everything the booking form offers to choose from.</summary>
+    public class JobChoices
+    {
+        public IEnumerable<SelectListItem> Services { get; set; }
+        public IEnumerable<SelectListItem> Customers { get; set; }
+        public IEnumerable<SelectListItem> Couriers { get; set; }
+        public IEnumerable<SelectListItem> Branches { get; set; }
+        public IEnumerable<SelectListItem> Countries { get; set; }
+        public IEnumerable<SelectListItem> Currencies { get; set; }
+        public IEnumerable<string> Towns { get; set; }
+        /// <summary>Code and shown text.</summary>
+        public IEnumerable<SelectListItem> Airports { get; set; }
+        public IEnumerable<SelectListItem> Airlines { get; set; }
     }
 
     public class JobEditModel : JobCreateModel
@@ -146,6 +188,7 @@ namespace EvokesExpress.Web.Models
         [Required, StringLength(120)] public string Location { get; set; }
         [StringLength(120), Display(Name = "Received by")] public string ReceivedBy { get; set; }
         [StringLength(255)] public string Note { get; set; }
+        [Display(Name = "Date and time")] public DateTime? HappenedAt { get; set; }
     }
 
     public class BulkStatusModel
@@ -154,6 +197,7 @@ namespace EvokesExpress.Web.Models
         [Required, Display(Name = "New status")] public string StatusCode { get; set; }
         [Required, StringLength(120)] public string Location { get; set; }
         [StringLength(255)] public string Note { get; set; }
+        [Display(Name = "Date and time")] public DateTime? HappenedAt { get; set; }
         public IEnumerable<SelectListItem> StatusChoices { get; set; }
         public IList<ScanResult> Results { get; set; }
     }
@@ -206,6 +250,8 @@ namespace EvokesExpress.Web.Models
         public DateTime? From { get; set; }
         public DateTime? To { get; set; }
         public string Show { get; set; }
+        /// <summary>O, I or D, or blank for all.</summary>
+        public string Type { get; set; }
         public IEnumerable<SelectListItem> StatusChoices { get; set; }
         /// <summary>Null for couriers, who see only their own jobs.</summary>
         public IEnumerable<SelectListItem> CourierChoices { get; set; }

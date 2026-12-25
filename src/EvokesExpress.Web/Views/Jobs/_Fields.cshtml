@@ -1,25 +1,78 @@
 @model JobCreateModel
+@{
+    var type = Model.JobType;
+    var flies = type != "D";
+    var c = Model.Choices;
+    var sizeUnits = new[] { new SelectListItem { Value = "False", Text = "Centimetres" }, new SelectListItem { Value = "True", Text = "Inches" } };
+    var weightUnits = new[] { new SelectListItem { Value = "False", Text = "Kilograms" }, new SelectListItem { Value = "True", Text = "Pounds" } };
+}
 <section class="card grid">
     <h2>Booking</h2>
-    <label>Service @Html.DropDownListFor(m => m.ServiceCode, Model.ServiceChoices, "Choose", new { required = "required" })</label>
-    <label>Customer to bill @Html.DropDownListFor(m => m.CustomerId, Model.CustomerChoices, "Choose", new { required = "required" })</label>
-    <label>Courier @Html.DropDownListFor(m => m.CourierId, Model.CourierChoices, "Not assigned")</label>
+    <label>Service @Html.DropDownListFor(m => m.ServiceCode, c.Services, "Choose", new { required = "required" })</label>
+    <label>Date @Html.TextBoxFor(m => m.JobDate, "{0:yyyy-MM-dd}", new { type = "date", required = "required" })</label>
+    <label>Branch @Html.DropDownListFor(m => m.BranchId, c.Branches)</label>
+    <label>Customer to bill @Html.DropDownListFor(m => m.CustomerId, c.Customers, "Choose", new { required = "required" })</label>
+    <label>Customer reference @Html.TextBoxFor(m => m.CustomerReference, new { maxlength = 60 })</label>
+    <label>Payment @Html.DropDownListFor(m => m.PaymentType, JobService.PaymentTypes.Select(p => new SelectListItem { Value = p.Key, Text = p.Value }))</label>
 </section>
-<section class="card grid">
-    <h2>Shipment</h2>
-    <label>Shipper name @Html.TextBoxFor(m => m.ShipperName, new { required = "required" })</label>
-    <label>From (town or airport) @Html.TextBoxFor(m => m.Origin, new { required = "required" })</label>
-    <label>Consignee name @Html.TextBoxFor(m => m.ConsigneeName, new { required = "required" })</label>
-    <label>Consignee phone @Html.TextBoxFor(m => m.ConsigneePhone, new { required = "required", type = "tel" })</label>
-    <label>Consignee address @Html.TextBoxFor(m => m.ConsigneeAddress, new { required = "required" })</label>
-    <label>To (town or airport) @Html.TextBoxFor(m => m.Destination, new { required = "required" })</label>
-    <label>Contents @Html.TextBoxFor(m => m.Contents, new { required = "required" })</label>
-    <label>COD to collect (LKR) @Html.TextBoxFor(m => m.CodAmount, new { inputmode = "decimal" })</label>
-</section>
+<div class="pair">
+    <section class="card grid">
+        <h2>Shipper</h2>
+        <label>Name @Html.TextBoxFor(m => m.ShipperName, new { required = "required", maxlength = 150 })</label>
+        <label>Phone @Html.TextBoxFor(m => m.ShipperPhone, new { type = "tel", maxlength = 40 })</label>
+        <label class="wide">Address @Html.TextAreaFor(m => m.ShipperAddress, 2, 40, new { maxlength = 255 })</label>
+        @if (type == "I")
+        {
+            <label>Country @Html.DropDownListFor(m => m.ShipperCountry, c.Countries, "Choose", new { required = "required" })</label>
+        }
+        else
+        {
+            <label>Pickup town @Html.TextBoxFor(m => m.Origin, new { required = "required", list = "towns", maxlength = 80, autocomplete = "off" })</label>
+        }
+    </section>
+    <section class="card grid">
+        <h2>Consignee</h2>
+        <label>Name @Html.TextBoxFor(m => m.ConsigneeName, new { required = "required", maxlength = 150 })</label>
+        <label>Phone @Html.TextBoxFor(m => m.ConsigneePhone, new { required = "required", type = "tel", maxlength = 40 })</label>
+        <label class="wide">Address @Html.TextAreaFor(m => m.ConsigneeAddress, 2, 40, new { required = "required", maxlength = 255 })</label>
+        @if (type == "O")
+        {
+            <label>Country @Html.DropDownListFor(m => m.ConsigneeCountry, c.Countries, "Choose", new { required = "required" })</label>
+            <label>Postal code @Html.TextBoxFor(m => m.ConsigneePostalCode, new { maxlength = 20 })</label>
+        }
+        else
+        {
+            <label>Delivery town @Html.TextBoxFor(m => m.Destination, new { required = "required", list = "towns", maxlength = 80, autocomplete = "off" })<small>Pick from the list to get its price zone.</small></label>
+        }
+    </section>
+</div>
+<datalist id="towns">@foreach (var t in c.Towns) {<option value="@t"></option>}</datalist>
+@if (flies)
+{
+    <section class="card grid">
+        <h2>Flight and customs</h2>
+        <label>Origin airport @Html.TextBoxFor(m => m.OriginAirport, new { required = "required", list = "airports", maxlength = 3, autocomplete = "off" })<small>Type a city or the 3-letter code.</small></label>
+        <label>Destination airport @Html.TextBoxFor(m => m.DestinationAirport, new { required = "required", list = "airports", autocomplete = "off" })</label>
+        <label>Master AWB @Html.TextBoxFor(m => m.MasterAwb, new { inputmode = "numeric", maxlength = 14 })<small>Its first 3 digits fill in the airline.</small></label>
+        <label>Airline @Html.TextBoxFor(m => m.AirlineCode, new { list = "airlines", autocomplete = "off" })</label>
+        <label>Flight number @Html.TextBoxFor(m => m.FlightNumber, new { maxlength = 10 })</label>
+        <label>Flight date @Html.TextBoxFor(m => m.FlightDate, "{0:yyyy-MM-dd}", new { type = "date" })</label>
+        <label>Agent AWB or tracking number @Html.TextBoxFor(m => m.AgentReference, new { maxlength = 40 })</label>
+        <label>CusDec number @Html.TextBoxFor(m => m.CusDecNumber, new { maxlength = 40 })</label>
+        <label>HS code @Html.TextBoxFor(m => m.HsCode, new { maxlength = 12 })</label>
+        <label>Incoterm @Html.DropDownListFor(m => m.Incoterm, JobService.Incoterms.Select(i => new SelectListItem { Value = i, Text = i }), "None")</label>
+        <datalist id="airports">@foreach (var a in c.Airports) {<option value="@a.Value">@a.Text</option>}</datalist>
+        <datalist id="airlines">@foreach (var a in c.Airlines) {<option value="@a.Value">@a.Text</option>}</datalist>
+    </section>
+}
 <section class="card scroll">
     <h2>Packages</h2>
+    <div class="bar units">
+        <label>Sizes in @Html.DropDownListFor(m => m.Inches, sizeUnits)</label>
+        <label>Weight in @Html.DropDownListFor(m => m.Pounds, weightUnits)</label>
+    </div>
     <table>
-        <thead><tr><th>Packages</th><th>Length cm</th><th>Width cm</th><th>Height cm</th><th>Weight each kg</th></tr></thead>
+        <thead><tr><th>Packages</th><th>Length</th><th>Width</th><th>Height</th><th>Weight each</th><th>Description</th></tr></thead>
         <tbody>
             @for (var i = 0; i < Model.Packages.Count; i++)
             {
@@ -29,9 +82,23 @@
                     <td>@Html.TextBoxFor(m => m.Packages[i].WidthCm, new { inputmode = "decimal", aria_label = "Width, line " + (i + 1) })</td>
                     <td>@Html.TextBoxFor(m => m.Packages[i].HeightCm, new { inputmode = "decimal", aria_label = "Height, line " + (i + 1) })</td>
                     <td>@Html.TextBoxFor(m => m.Packages[i].WeightKg, new { inputmode = "decimal", aria_label = "Weight each, line " + (i + 1) })</td>
+                    <td>@Html.TextBoxFor(m => m.Packages[i].Description, new { maxlength = 100, aria_label = "Description, line " + (i + 1) })</td>
                 </tr>
             }
         </tbody>
     </table>
-    <small>Leave unused lines blank. Chargeable weight is worked out when you save.</small>
+    <small>Leave unused lines blank. Sizes are saved in cm and kg, and chargeable weight is worked out when you save.</small>
+</section>
+<section class="card grid">
+    <h2>Contents and delivery</h2>
+    <label>Contents type @Html.DropDownListFor(m => m.ContentsType, JobService.ContentsTypes.Select(p => new SelectListItem { Value = p.Key, Text = p.Value }))</label>
+    <label>Contents @Html.TextBoxFor(m => m.Contents, new { required = "required", maxlength = 200 })</label>
+    <label>Declared value @Html.TextBoxFor(m => m.DeclaredValue, new { inputmode = "decimal" })</label>
+    <label>Declared currency @Html.DropDownListFor(m => m.DeclaredCurrency, c.Currencies)</label>
+    @if (type != "O")
+    {
+        <label>COD to collect (LKR) @Html.TextBoxFor(m => m.CodAmount, new { inputmode = "decimal" })<small>Collected for the customer. It is not your income.</small></label>
+    }
+    <label>Courier @Html.DropDownListFor(m => m.CourierId, c.Couriers, "Not assigned")</label>
+    <label class="wide">Remarks @Html.TextAreaFor(m => m.Remarks, 2, 40, new { maxlength = 500 })<small>For staff only.</small></label>
 </section>

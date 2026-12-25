@@ -12,19 +12,47 @@ using EvokesExpress.Core.Entities;
 
 namespace EvokesExpress.Core.Services
 {
+    /// <summary>What a booking form holds. Fields that a job type does not use are ignored.</summary>
     public class NewJob
     {
         public string ServiceCode { get; set; }
         public int CustomerId { get; set; }
         public int? CourierId { get; set; }
+        /// <summary>Blank means today.</summary>
+        public DateTime? JobDate { get; set; }
+        /// <summary>Blank means the user's own branch, or else the first one.</summary>
+        public int? BranchId { get; set; }
+        public string CustomerReference { get; set; }
+        public string PaymentType { get; set; }
         public string ShipperName { get; set; }
+        public string ShipperPhone { get; set; }
+        public string ShipperAddress { get; set; }
+        public string ShipperCountry { get; set; }
+        /// <summary>The pickup town. For inbound jobs it comes from the airport.</summary>
         public string Origin { get; set; }
         public string ConsigneeName { get; set; }
         public string ConsigneePhone { get; set; }
         public string ConsigneeAddress { get; set; }
+        public string ConsigneeCountry { get; set; }
+        public string ConsigneePostalCode { get; set; }
+        /// <summary>The delivery town. For outbound jobs it comes from the airport.</summary>
         public string Destination { get; set; }
+        public string OriginAirport { get; set; }
+        public string DestinationAirport { get; set; }
+        public string MasterAwb { get; set; }
+        public string AirlineCode { get; set; }
+        public string FlightNumber { get; set; }
+        public DateTime? FlightDate { get; set; }
+        public string AgentReference { get; set; }
+        public string CusDecNumber { get; set; }
+        public string HsCode { get; set; }
+        public string Incoterm { get; set; }
+        public string ContentsType { get; set; }
         public string Contents { get; set; }
+        public decimal DeclaredValue { get; set; }
+        public string DeclaredCurrency { get; set; }
         public decimal CodAmount { get; set; }
+        public string Remarks { get; set; }
         public IList<PackageInput> Packages { get; set; }
     }
 
@@ -38,6 +66,8 @@ namespace EvokesExpress.Core.Services
         public DateTime? To { get; set; }
         /// <summary>"Active" for jobs not finished yet, "Problem" for jobs with a problem, or blank for all.</summary>
         public string Show { get; set; }
+        /// <summary>O, I or D, or blank for all.</summary>
+        public string JobType { get; set; }
     }
 
     public class ScanResult
@@ -71,6 +101,11 @@ namespace EvokesExpress.Core.Services
         // 32 characters, without 0, O, 1 and I, which people misread.
         private const string CodeAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
         private const int MaxScans = 300;
+        /// <summary>Saved value and shown text.</summary>
+        public static readonly IDictionary<string, string> JobTypes = new Dictionary<string, string> { { "O", "Outbound" }, { "I", "Inbound" }, { "D", "Domestic" } };
+        public static readonly IDictionary<string, string> PaymentTypes = new Dictionary<string, string> { { "Credit", "Credit account" }, { "Cash", "Cash from shipper" }, { "Collect", "Collect from consignee" } };
+        public static readonly IDictionary<string, string> ContentsTypes = new Dictionary<string, string> { { "Parcel", "Parcel" }, { "Document", "Documents" } };
+        public static readonly string[] Incoterms = { "EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP" };
         private readonly EvokesExpressContext _db;
 
         public JobService(EvokesExpressContext db) { _db = db; }
@@ -95,13 +130,15 @@ namespace EvokesExpress.Core.Services
             if (text.Length > 0)
             {
                 jobs = jobs.Where(j => j.JobNumber.Contains(text) || j.TrackingCode.Contains(text)
-                    || j.ConsigneeName.Contains(text) || j.ConsigneePhone.Contains(text) || j.Customer.Name.Contains(text));
+                    || j.ConsigneeName.Contains(text) || j.ConsigneePhone.Contains(text) || j.Customer.Name.Contains(text)
+                    || j.MasterAwb.Contains(text) || j.AgentReference.Contains(text) || j.CustomerReference.Contains(text));
             }
             if (!string.IsNullOrEmpty(filter.StatusCode)) { jobs = jobs.Where(j => j.StatusCode == filter.StatusCode); }
             if (filter.CourierId == 0) { jobs = jobs.Where(j => j.CourierId == null); }
             else if (filter.CourierId.HasValue) { jobs = jobs.Where(j => j.CourierId == filter.CourierId); }
             if (filter.From.HasValue) { jobs = jobs.Where(j => j.JobDate >= filter.From); }
             if (filter.To.HasValue) { jobs = jobs.Where(j => j.JobDate <= filter.To); }
+            if (!string.IsNullOrEmpty(filter.JobType)) { jobs = jobs.Where(j => j.JobType == filter.JobType); }
             if (filter.Show == "Active") { jobs = jobs.Where(j => j.Status.Kind != "Done"); }
             else if (filter.Show == "Problem") { jobs = jobs.Where(j => j.Status.Kind == "Exception"); }
             return jobs;
@@ -116,7 +153,7 @@ namespace EvokesExpress.Core.Services
 
             var job = new Job
             {
-                TrackingCode = NewTrackingCode(), JobType = service.JobType, JobDate = now.Date,
+                TrackingCode = NewTrackingCode(), JobType = service.JobType, JobDate = now.Date, BranchId = HomeBranch(user),
                 StatusCode = "BOOKED", CreatedById = user.Id, CreatedAt = now
             };
             Fill(job, input, service, weight);
@@ -171,7 +208,8 @@ namespace EvokesExpress.Core.Services
             catch (DbUpdateConcurrencyException) { throw new BusinessException("Someone else just updated this job. Open it again and repeat your change."); }
         }
 
-        public void UpdateStatus(User user, int jobId, string statusCode, string location, string receivedBy, string note)
+        /// <param name="happenedAt">When it happened, or null for now.</param>
+        public void UpdateStatus(User user, int jobId, string statusCode, string location, string receivedBy, string note, DateTime? happenedAt = null)
         {
             UserLevels.Demand(user, Permission.UpdateStatus);
             var job = VisibleTo(user).Include(j => j.Status).SingleOrDefault(j => j.Id == jobId);
@@ -186,20 +224,23 @@ namespace EvokesExpress.Core.Services
             var receiver = delivered ? Text(receivedBy, "Received by", 120) : null;
             var cleanNote = string.IsNullOrWhiteSpace(note) ? null : Text(note, "Note", 255);
 
+            if (happenedAt.HasValue && (happenedAt > Clock.Now.AddMinutes(1) || happenedAt < job.JobDate)) { throw new BusinessException("The date and time must be after the job was booked, and not in the future."); }
+
             job.StatusCode = status.Code;
             job.Status = status;
             job.ReceivedBy = receiver;
-            _db.JobEvents.Add(new JobEvent { JobId = job.Id, StatusCode = status.Code, HappenedAt = Clock.Now, Location = place, Note = cleanNote, UserId = user.Id });
+            _db.JobEvents.Add(new JobEvent { JobId = job.Id, StatusCode = status.Code, HappenedAt = happenedAt ?? Clock.Now, Location = place, Note = cleanNote, UserId = user.Id });
             _db.Audit(user.Id, "job.status", job.JobNumber + " " + status.Code);
             try { _db.SaveChanges(); }
             catch (DbUpdateConcurrencyException) { throw new BusinessException("Someone else just updated this job. Open it again and check."); }
         }
 
         /// <summary>
-        /// Moves many jobs to one status. Takes job numbers, tracking codes and box barcodes, one per line.
+        /// Moves many jobs to one status. Takes job numbers, tracking codes, box barcodes and air waybills, one per line.
+        /// A master air waybill moves every job on it.
         /// A problem with one job does not stop the others.
         /// </summary>
-        public IList<ScanResult> UpdateMany(User user, string scanned, string statusCode, string location, string note)
+        public IList<ScanResult> UpdateMany(User user, string scanned, string statusCode, string location, string note, DateTime? happenedAt = null)
         {
             UserLevels.Demand(user, Permission.UpdateStatus);
             var codes = (scanned ?? "").Split('\r', '\n').Select(c => c.Trim().ToUpperInvariant()).Where(c => c.Length > 0).Distinct().ToList();
@@ -211,32 +252,37 @@ namespace EvokesExpress.Core.Services
             Text(location, "Location", 120);
             if (!string.IsNullOrWhiteSpace(note)) { Text(note, "Note", 255); }
 
-            var wanted = codes.Concat(codes.Select(WithoutBoxNumber)).Distinct().ToList();
-            var jobs = VisibleTo(user).AsNoTracking().Where(j => wanted.Contains(j.JobNumber) || wanted.Contains(j.TrackingCode))
-                .Select(j => new { j.Id, j.JobNumber, j.TrackingCode, j.JobType, j.StatusCode }).ToList();
+            var wanted = codes.Concat(codes.Select(WithoutBoxNumber)).Concat(codes.Select(AsMasterAwb)).Distinct().ToList();
+            var jobs = VisibleTo(user).AsNoTracking()
+                .Where(j => wanted.Contains(j.JobNumber) || wanted.Contains(j.TrackingCode) || wanted.Contains(j.MasterAwb) || wanted.Contains(j.AgentReference))
+                .Select(j => new { j.Id, j.JobNumber, j.TrackingCode, j.MasterAwb, j.AgentReference, j.JobType, j.StatusCode, Closed = j.Status.Kind == "Done" }).ToList();
             var results = new List<ScanResult>();
             var done = new HashSet<int>();
             foreach (var code in codes)
             {
-                var job = jobs.FirstOrDefault(j => j.JobNumber == code || j.TrackingCode == code)
-                    ?? jobs.FirstOrDefault(j => j.JobNumber == WithoutBoxNumber(code));
-                if (job == null)
+                var found = jobs.Where(j => j.JobNumber == code || j.TrackingCode == code).ToList();
+                if (found.Count == 0) { found = jobs.Where(j => j.JobNumber == WithoutBoxNumber(code)).ToList(); }
+                // Air waybill numbers can come back years later, so they reach open jobs only.
+                if (found.Count == 0) { found = jobs.Where(j => !j.Closed && (j.MasterAwb == AsMasterAwb(code) || string.Equals(j.AgentReference, code, StringComparison.OrdinalIgnoreCase))).ToList(); }
+                if (found.Count == 0)
                 {
                     results.Add(new ScanResult { Code = code, Problem = "Not found." });
                     continue;
                 }
-                if (!done.Add(job.Id)) { continue; } // another box of the same job
-                var result = new ScanResult { Code = code, JobNumber = job.JobNumber };
-                results.Add(result);
-                if (job.StatusCode == status.Code) { result.Problem = "Already at this status."; }
-                else if (!status.JobTypes.Contains(job.JobType)) { result.Problem = "This status is not used for this type of job."; }
-                else
+                foreach (var job in found.Where(j => done.Add(j.Id))) // the same job can be scanned as several boxes
                 {
-                    try { UpdateStatus(user, job.Id, status.Code, location, null, note); }
-                    catch (BusinessException error)
+                    var result = new ScanResult { Code = code, JobNumber = job.JobNumber };
+                    results.Add(result);
+                    if (job.StatusCode == status.Code) { result.Problem = "Already at this status."; }
+                    else if (!status.JobTypes.Contains(job.JobType)) { result.Problem = "This status is not used for this type of job."; }
+                    else
                     {
-                        result.Problem = error.Message;
-                        ForgetChanges();
+                        try { UpdateStatus(user, job.Id, status.Code, location, null, note, happenedAt); }
+                        catch (BusinessException error)
+                        {
+                            result.Problem = error.Message;
+                            ForgetChanges();
+                        }
                     }
                 }
             }
@@ -247,6 +293,13 @@ namespace EvokesExpress.Core.Services
         public static string BoxCode(string jobNumber, int box)
         {
             return jobNumber + "-" + box.ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Scanners read air waybills with or without the dash.</summary>
+        private static string AsMasterAwb(string code)
+        {
+            var digits = code.Replace("-", "").Replace(" ", "");
+            return digits.Length == 11 && digits.All(char.IsDigit) ? digits.Substring(0, 3) + "-" + digits.Substring(3) : code;
         }
 
         private static string WithoutBoxNumber(string code) { return Regex.Replace(code, @"-[0-9]{1,6}\z", ""); }
@@ -269,7 +322,7 @@ namespace EvokesExpress.Core.Services
             return new TrackingResult
             {
                 TrackingCode = job.TrackingCode, Origin = job.Origin, Destination = job.Destination, Pieces = job.Pieces, ActualKg = job.ActualKg,
-                Events = _db.JobEvents.AsNoTracking().Where(e => e.JobId == job.Id && e.Status.ShowOnTracking).OrderByDescending(e => e.Id)
+                Events = _db.JobEvents.AsNoTracking().Where(e => e.JobId == job.Id && e.Status.ShowOnTracking).OrderByDescending(e => e.HappenedAt).ThenByDescending(e => e.Id)
                     .Select(e => new TrackingEvent { Text = e.Status.PublicText, HappenedAt = e.HappenedAt, Location = e.Location }).ToList()
             };
         }
@@ -279,7 +332,11 @@ namespace EvokesExpress.Core.Services
         {
             { "ServiceCode", "service" }, { "CustomerId", "customer" }, { "ShipperName", "shipper name" }, { "Origin", "from" },
             { "ConsigneeName", "consignee name" }, { "ConsigneePhone", "consignee phone" }, { "ConsigneeAddress", "consignee address" },
-            { "Destination", "to" }, { "Contents", "contents" }
+            { "Destination", "to" }, { "Contents", "contents" }, { "JobDate", "date" }, { "BranchId", "branch" }, { "CustomerReference", "customer reference" }, { "PaymentType", "payment" },
+            { "ShipperPhone", "shipper phone" }, { "ShipperAddress", "shipper address" }, { "ShipperCountry", "shipper country" }, { "ConsigneeCountry", "consignee country" },
+            { "ConsigneePostalCode", "consignee postal code" }, { "OriginAirport", "origin airport" }, { "DestinationAirport", "destination airport" }, { "MasterAwb", "master AWB" },
+            { "AirlineCode", "airline" }, { "FlightNumber", "flight number" }, { "FlightDate", "flight date" }, { "AgentReference", "agent AWB" }, { "CusDecNumber", "CusDec number" },
+            { "HsCode", "HS code" }, { "Incoterm", "incoterm" }, { "ContentsType", "contents type" }, { "DeclaredValue", "declared value" }, { "DeclaredCurrency", "declared currency" }, { "Remarks", "remarks" }
         };
 
         /// <summary>The service, customer and courier already on a job stay valid after they are switched off.</summary>
@@ -304,18 +361,63 @@ namespace EvokesExpress.Core.Services
             return service;
         }
 
-        private static void Fill(Job job, NewJob input, ServiceType service, WeightResult weight)
+        private void Fill(Job job, NewJob input, ServiceType service, WeightResult weight)
         {
+            var places = new PlaceFinder(_db);
+            var date = input.JobDate.HasValue ? input.JobDate.Value.Date : job.JobDate;
+            if (date != job.JobDate && (date < Clock.Now.Date.AddDays(-60) || date > Clock.Now.Date.AddDays(30))) { throw new BusinessException("The date must be within the last 60 days or the next 30."); }
+            job.JobDate = date;
+            if (input.BranchId.HasValue && input.BranchId != job.BranchId)
+            {
+                if (!_db.Branches.Any(b => b.Id == input.BranchId && b.IsActive)) { throw new BusinessException("Choose a branch from the list."); }
+                job.BranchId = input.BranchId.Value;
+            }
             job.ServiceCode = service.Code;
             job.CustomerId = input.CustomerId;
             job.CourierId = input.CourierId;
+            job.CustomerReference = Optional(input.CustomerReference, "Customer reference", 60);
+            job.PaymentType = OneOf(input.PaymentType ?? "Credit", PaymentTypes.Keys, "Payment");
             job.ShipperName = Text(input.ShipperName, "Shipper name", 150);
-            job.Origin = Text(input.Origin, "From", 80);
+            job.ShipperPhone = Optional(input.ShipperPhone, "Shipper phone", 40);
+            job.ShipperAddress = Optional(input.ShipperAddress, "Shipper address", 255);
             job.ConsigneeName = Text(input.ConsigneeName, "Consignee name", 150);
             job.ConsigneePhone = Text(input.ConsigneePhone, "Consignee phone", 40);
             job.ConsigneeAddress = Text(input.ConsigneeAddress, "Consignee address", 255);
-            job.Destination = Text(input.Destination, "To", 80);
+            job.ConsigneePostalCode = Optional(input.ConsigneePostalCode, "Consignee postal code", 20);
+            job.ShipperCountry = service.JobType == "I" ? Country(input.ShipperCountry, "Shipper country") : null;
+            job.ConsigneeCountry = service.JobType == "O" ? Country(input.ConsigneeCountry, "Consignee country") : null;
+
+            var from = service.JobType == "D" ? null : places.Airport(input.OriginAirport, "Origin airport");
+            var to = service.JobType == "D" ? null : places.Airport(input.DestinationAirport, "Destination airport");
+            if (from != null && from.Code == to.Code) { throw new BusinessException("The origin and destination airports are the same."); }
+            job.OriginAirport = from == null ? null : from.Code;
+            job.DestinationAirport = to == null ? null : to.Code;
+            job.Origin = service.JobType == "I" ? from.City + " (" + from.Code + ")" : Text(input.Origin, "Pickup town", 80);
+            job.Destination = service.JobType == "O" ? to.City + " (" + to.Code + ")" : Text(input.Destination, "Delivery town", 80);
+            var pickup = service.JobType == "I" ? null : places.Town(input.Origin);
+            var delivery = service.JobType == "O" ? null : places.Town(input.Destination);
+            job.OriginTownId = pickup == null ? (int?)null : pickup.Id;
+            job.DestinationTownId = delivery == null ? (int?)null : delivery.Id;
+
+            var flies = service.JobType != "D";
+            job.MasterAwb = flies ? PlaceFinder.MasterAwb(input.MasterAwb) : null;
+            job.AirlineCode = flies ? Airline(input.AirlineCode, job.MasterAwb) : null;
+            job.FlightNumber = flies ? Upper(Optional(input.FlightNumber, "Flight number", 10)) : null;
+            job.FlightDate = flies ? input.FlightDate : null;
+            job.AgentReference = flies ? Upper(Optional(input.AgentReference, "Agent AWB", 40)) : null;
+            job.CusDecNumber = flies ? Optional(input.CusDecNumber, "CusDec number", 40) : null;
+            job.HsCode = flies ? Optional(input.HsCode, "HS code", 12) : null;
+            if (job.HsCode != null && !Regex.IsMatch(job.HsCode, @"\A[0-9][0-9.]{3,11}\z")) { throw new BusinessException("Enter the HS code as digits, such as 0902.10."); }
+            job.Incoterm = flies && !string.IsNullOrWhiteSpace(input.Incoterm) ? OneOf(input.Incoterm, Incoterms, "Incoterm") : null;
+
+            job.ContentsType = OneOf(input.ContentsType ?? "Parcel", ContentsTypes.Keys, "Contents type");
             job.Contents = Text(input.Contents, "Contents", 200);
+            if (input.DeclaredValue < 0 || input.DeclaredValue > 99999999999m || decimal.Round(input.DeclaredValue, 2) != input.DeclaredValue) { throw new BusinessException("Enter the declared value as an amount, such as 160.00."); }
+            job.DeclaredValue = input.DeclaredValue;
+            var currency = input.DeclaredCurrency ?? "LKR";
+            if (currency != job.DeclaredCurrency && !_db.Currencies.Any(c => c.Code == currency && c.IsActive)) { throw new BusinessException("Choose a declared currency."); }
+            job.DeclaredCurrency = currency;
+            job.Remarks = Optional(input.Remarks, "Remarks", 500);
             job.CodAmount = input.CodAmount;
             job.Pieces = weight.Pieces;
             job.ActualKg = weight.ActualKg;
@@ -323,18 +425,54 @@ namespace EvokesExpress.Core.Services
             job.ChargeableKg = weight.ChargeableKg;
         }
 
+        private int HomeBranch(User user)
+        {
+            return user.BranchId ?? _db.Branches.Where(b => b.IsActive).OrderBy(b => b.Id).Select(b => (int?)b.Id).FirstOrDefault() ?? throw new BusinessException("Add a branch first.");
+        }
+
+        private string Country(string code, string label)
+        {
+            if (string.IsNullOrEmpty(code) || !_db.Countries.Any(c => c.Code == code)) { throw new BusinessException("Choose: " + label + "."); }
+            return code;
+        }
+
+        /// <summary>The first three digits of the master air waybill name the airline.</summary>
+        private string Airline(string code, string masterAwb)
+        {
+            code = Upper(Optional(code, "Airline", 2));
+            var prefix = masterAwb == null ? null : masterAwb.Substring(0, 3);
+            if (code == null) { return prefix == null ? null : _db.Airlines.Where(a => a.AwbPrefix == prefix).Select(a => a.Code).SingleOrDefault(); }
+            var airline = _db.Airlines.AsNoTracking().SingleOrDefault(a => a.Code == code);
+            if (airline == null) { throw new BusinessException("Airline: use the 2-letter code of an airline in the list, such as UL."); }
+            if (prefix != null && airline.AwbPrefix != null && airline.AwbPrefix != prefix) { throw new BusinessException("Master AWB " + masterAwb + " does not belong to " + airline.Name + "."); }
+            return code;
+        }
+
+        private static string Upper(string text) { return text == null ? null : text.ToUpperInvariant(); }
+
+        private static string OneOf(string value, IEnumerable<string> allowed, string label)
+        {
+            if (!allowed.Contains(value)) { throw new BusinessException("Choose from the list: " + label + "."); }
+            return value;
+        }
+
+        private static string Optional(string value, string label, int maxLength)
+        {
+            return string.IsNullOrWhiteSpace(value) ? null : Text(value, label, maxLength);
+        }
+
         private static void AddPackages(Job job, IEnumerable<PackageInput> packages)
         {
             foreach (var p in packages)
             {
-                job.Packages.Add(new JobPackage { Quantity = p.Quantity, LengthCm = p.LengthCm, WidthCm = p.WidthCm, HeightCm = p.HeightCm, WeightKg = p.WeightKg });
+                job.Packages.Add(new JobPackage { Quantity = p.Quantity, LengthCm = p.LengthCm, WidthCm = p.WidthCm, HeightCm = p.HeightCm, WeightKg = p.WeightKg, Description = Optional(p.Description, "Package description", 100) });
             }
         }
 
         private static bool SamePackages(IEnumerable<JobPackage> saved, IEnumerable<PackageInput> input)
         {
-            return saved.OrderBy(p => p.Id).Select(p => Tuple.Create(p.Quantity, p.LengthCm, p.WidthCm, p.HeightCm, p.WeightKg))
-                .SequenceEqual(input.Select(p => Tuple.Create(p.Quantity, p.LengthCm, p.WidthCm, p.HeightCm, p.WeightKg)));
+            return saved.OrderBy(p => p.Id).Select(p => Tuple.Create(p.Quantity, p.LengthCm, p.WidthCm, p.HeightCm, p.WeightKg, (p.Description ?? "").Trim()))
+                .SequenceEqual(input.Select(p => Tuple.Create(p.Quantity, p.LengthCm, p.WidthCm, p.HeightCm, p.WeightKg, (p.Description ?? "").Trim())));
         }
 
         private string CourierName(int? id)

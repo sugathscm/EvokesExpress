@@ -3,6 +3,13 @@
     var job = Model.Job;
     ViewBag.Title = job.JobNumber;
 }
+@helper Row(string label, string value)
+{
+    if (value != null)
+    {
+        <dt>@label</dt><dd>@value</dd>
+    }
+}
 @section Actions {
     @if (Model.CanEdit)
     {
@@ -14,13 +21,25 @@
 <div class="split">
     <div>
         <section class="card">
-            <p>@job.Service.Name, @job.JobDate.ToString("dd MMM yyyy")</p>
+            <p>@job.Service.Name, @job.JobDate.ToString("dd MMM yyyy"), @job.Branch.Name</p>
             <dl>
                 <dt>Tracking code</dt><dd>@Html.ActionLink(job.TrackingCode, "Index", "Track", new { id = "", code = job.TrackingCode }, null)</dd>
                 <dt>Customer</dt><dd>@job.Customer.Name</dd>
-                <dt>From</dt><dd>@job.ShipperName, @job.Origin</dd>
-                <dt>To</dt><dd>@job.ConsigneeName, @job.ConsigneeAddress, @job.Destination<br>@job.ConsigneePhone</dd>
-                <dt>Contents</dt><dd>@job.Contents</dd>
+                @Row("Customer reference", job.CustomerReference)
+                <dt>Payment</dt><dd>@JobService.PaymentTypes[job.PaymentType]</dd>
+                <dt>From</dt><dd>@string.Join(", ", new[] { job.ShipperName, job.ShipperAddress, job.Origin, job.ShipperPhone }.Where(x => x != null))</dd>
+                <dt>To</dt><dd>@string.Join(", ", new[] { job.ConsigneeName, job.ConsigneeAddress, job.ConsigneePostalCode, job.Destination, job.ConsigneePhone }.Where(x => x != null))</dd>
+                @Row("Route", job.OriginAirport == null ? null : job.OriginAirport + " to " + job.DestinationAirport)
+                @Row("Master AWB", job.MasterAwb)
+                @Row("Airline", job.AirlineCode)
+                @Row("Flight", job.FlightNumber == null && job.FlightDate == null ? null : job.FlightNumber + (job.FlightDate.HasValue ? " " + job.FlightDate.Value.ToString("dd MMM yyyy") : ""))
+                @Row("Agent AWB", job.AgentReference)
+                @Row("CusDec number", job.CusDecNumber)
+                @Row("HS code", job.HsCode)
+                @Row("Incoterm", job.Incoterm)
+                <dt>Contents</dt><dd>@JobService.ContentsTypes[job.ContentsType]: @job.Contents</dd>
+                @Row("Declared value", job.DeclaredValue > 0 ? job.DeclaredCurrency + " " + job.DeclaredValue.ToString("N2") : null)
+                @Row("Remarks", job.Remarks)
                 <dt>Courier</dt><dd>@(job.Courier == null ? "Not assigned" : job.Courier.FullName)</dd>
                 @if (job.CodAmount > 0)
                 {
@@ -43,7 +62,7 @@
             <ul>
                 @foreach (var p in job.Packages.OrderBy(x => x.Id))
                 {
-                    <li>@p.Quantity of @p.LengthCm.ToString("0.##") × @p.WidthCm.ToString("0.##") × @p.HeightCm.ToString("0.##") cm, @p.WeightKg.ToString("0.###") kg each</li>
+                    <li>@p.Quantity of @p.LengthCm.ToString("0.##") × @p.WidthCm.ToString("0.##") × @p.HeightCm.ToString("0.##") cm, @p.WeightKg.ToString("0.###") kg each@(p.Description == null ? "" : ", " + p.Description)</li>
                 }
             </ul>
         </section>
@@ -56,6 +75,7 @@
             <form method="post">
                 @Html.AntiForgeryToken()
                 <label>New status @Html.DropDownListFor(m => m.Update.StatusCode, Model.StatusChoices, "Choose", new { required = "required" })</label>
+                <label>Date and time @Html.TextBoxFor(m => m.Update.HappenedAt, "{0:yyyy-MM-ddTHH:mm}", new { type = "datetime-local" })<small>Leave blank for now.</small></label>
                 <label>Location @Html.TextBoxFor(m => m.Update.Location, new { required = "required" })<small>The customer sees this.</small></label>
                 <label>Received by @Html.TextBoxFor(m => m.Update.ReceivedBy)<small>Needed for Delivered.</small></label>
                 <label>Note @Html.TextBoxFor(m => m.Update.Note)<small>Not shown to the customer.</small></label>
