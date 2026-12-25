@@ -120,10 +120,10 @@ namespace EvokesExpress.Core.Services
             return job;
         }
 
-        /// <summary>Corrects a job that is still open. The row version stops one person from overwriting another's change.</summary>
+        /// <summary>Corrects a job that is still open. Whoever may book may also edit. The row version stops one person from overwriting another's change.</summary>
         public void Update(User user, int jobId, NewJob input, byte[] rowVersion)
         {
-            UserLevels.Demand(user, Permission.EditJobs);
+            UserLevels.Demand(user, Permission.CreateJobs);
             var job = VisibleTo(user).Include(j => j.Status).Include(j => j.Packages).SingleOrDefault(j => j.Id == jobId);
             if (job == null) { throw new BusinessException("Job not found."); }
             if (job.Status.Kind == "Done") { throw new BusinessException("This job is closed."); }

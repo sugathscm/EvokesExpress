@@ -56,7 +56,7 @@ namespace EvokesExpress.Web.Controllers
             }
         }
 
-        [Needs(Permission.EditJobs)]
+        [Needs(Permission.CreateJobs)]
         public ActionResult Edit(int id)
         {
             var job = OpenJob(id);
@@ -76,7 +76,7 @@ namespace EvokesExpress.Web.Controllers
             return FormView("Edit", model, job);
         }
 
-        [HttpPost, Needs(Permission.EditJobs)]
+        [HttpPost, Needs(Permission.CreateJobs)]
         public ActionResult Edit(int id, JobEditModel model)
         {
             var job = OpenJob(id);
@@ -169,7 +169,7 @@ namespace EvokesExpress.Web.Controllers
                 Update = update,
                 Events = Db.JobEvents.AsNoTracking().Include(e => e.Status).Include(e => e.User).Where(e => e.JobId == id).OrderByDescending(e => e.Id).ToList(),
                 CanUpdate = job.Status.Kind != "Done" && UserLevels.Can(CurrentUser, Permission.UpdateStatus),
-                CanEdit = job.Status.Kind != "Done" && UserLevels.Can(CurrentUser, Permission.EditJobs),
+                CanEdit = job.Status.Kind != "Done" && UserLevels.Can(CurrentUser, Permission.CreateJobs),
                 StatusChoices = Db.StatusTypes.AsNoTracking().Where(s => s.JobTypes.Contains(jobType) && s.Code != "BOOKED").OrderBy(s => s.SortOrder).ToList()
                     .Select(s => new SelectListItem { Value = s.Code, Text = s.Name }).ToList()
             });
