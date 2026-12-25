@@ -1,5 +1,6 @@
 using System;
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 
 namespace EvokesExpress.Core.Services
 {
@@ -29,10 +30,8 @@ namespace EvokesExpress.Core.Services
 
         private static byte[] Derive(string password, byte[] salt, int iterations)
         {
-            using (var pbkdf2 = new Rfc2898DeriveBytes(password, salt, iterations, HashAlgorithmName.SHA512))
-            {
-                return pbkdf2.GetBytes(HashBytes);
-            }
+            // Same result as Rfc2898DeriveBytes, but uses the Windows crypto library. The .NET Framework class takes seconds.
+            return KeyDerivation.Pbkdf2(password, salt, KeyDerivationPrf.HMACSHA512, iterations, HashBytes);
         }
     }
 }
