@@ -1,0 +1,30 @@
+@model JournalModel
+@{ ViewBag.Title = "New journal"; }
+<form method="post">
+    @Html.AntiForgeryToken()
+    <section class="card grid">
+        <label>Date <input type="date" name="Date" value="@(Model.Date.HasValue ? Model.Date.Value.ToString("yyyy-MM-dd") : "")" required></label>
+        <label>Details @Html.TextBoxFor(m => m.Details, new { maxlength = 200, required = "required" })</label>
+        <label>Reference @Html.TextBoxFor(m => m.Reference, new { maxlength = 40 })</label>
+    </section>
+    <section class="card scroll">
+        <table>
+            <thead><tr><th>Account</th><th>Job</th><th>Details</th><th>Debit</th><th>Credit</th></tr></thead>
+            <tbody>
+                @for (var i = 0; i < Model.Lines.Count; i++)
+                {
+                    var line = "Lines[" + i + "].";
+                    <tr>
+                        <td>@Html.DropDownList(line + "AccountCode", new SelectList(Model.Accounts, "Value", "Text", Model.Lines[i].AccountCode), "Choose", new { aria_label = "Account, line " + (i + 1) })</td>
+                        <td>@Html.TextBoxFor(m => m.Lines[i].JobNumber, new { maxlength = 30, aria_label = "Job number, line " + (i + 1) })</td>
+                        <td>@Html.TextBoxFor(m => m.Lines[i].Details, new { maxlength = 150, aria_label = "Details, line " + (i + 1) })</td>
+                        <td>@Html.TextBoxFor(m => m.Lines[i].Debit, "{0:0.00}", new { inputmode = "decimal", aria_label = "Debit, line " + (i + 1) })</td>
+                        <td>@Html.TextBoxFor(m => m.Lines[i].Credit, "{0:0.00}", new { inputmode = "decimal", aria_label = "Credit, line " + (i + 1) })</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p>A posted journal cannot be changed. A mistake is corrected with a reversal.</p>
+        <div class="actions"><button>Post journal</button><button class="secondary" name="more" value="1" formnovalidate>Add lines</button></div>
+    </section>
+</form>

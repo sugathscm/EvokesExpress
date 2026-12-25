@@ -69,6 +69,8 @@
     <Compile Include="Infrastructure\NoticeProvider.cs" />
     <Compile Include="Infrastructure\PropertyCopy.cs" />
     <Compile Include="Controllers\RateCardsController.cs" />
+    <Compile Include="Infrastructure\Menu.cs" />
+    <Compile Include="Controllers\LedgerController.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
@@ -115,6 +117,10 @@
     <Content Include="Views\RateCards\Edit.cshtml" />
     <Content Include="Views\RateCards\Quote.cshtml" />
     <Content Include="Views\Jobs\_Charges.cshtml" />
+    <Content Include="Views\Ledger\Index.cshtml" />
+    <Content Include="Views\Ledger\Journals.cshtml" />
+    <Content Include="Views\Ledger\Journal.cshtml" />
+    <Content Include="Views\Ledger\NewJournal.cshtml" />
     <None Include="Web.Release.config"><DependentUpon>Web.config</DependentUpon></None>
     <None Include="App_Data\.gitkeep" />
     <None Include="appSettings.example.config" />

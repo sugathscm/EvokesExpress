@@ -1,0 +1,37 @@
+@model LedgerModel
+@{ ViewBag.Title = "General ledger"; }
+@if (Model.Page != null)
+{
+    @section Actions {
+        @Html.ActionLink("Export CSV", "Export", new { id = "", account = Model.Account, from = Model.From.Value.ToString("yyyy-MM-dd"), to = Model.To.Value.ToString("yyyy-MM-dd") }, new { @class = "button secondary" })
+    }
+}
+<form class="card bar" action="@Url.Action("Index")">
+    <label>Account @Html.DropDownListFor(m => m.Account, Model.Accounts, "Choose", new { required = "required" })</label>
+    <label>From <input type="date" name="From" value="@Model.From.Value.ToString("yyyy-MM-dd")"></label>
+    <label>To <input type="date" name="To" value="@Model.To.Value.ToString("yyyy-MM-dd")"></label>
+    <button>Show</button>
+</form>
+@if (Model.Page != null)
+{
+    var balance = Model.Page.Opening;
+    <div class="card scroll">
+        <h2>@Model.Page.Account.Code @Model.Page.Account.Name</h2>
+        <table>
+            <thead><tr><th>Date</th><th>Journal</th><th>Document</th><th>Details</th><th>Who</th><th>Job</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th></tr></thead>
+            <tbody>
+                <tr><td class="nowrap">@Model.From.Value.ToString("dd MMM yyyy")</td><td colspan="7">Balance brought forward</td><td class="n">@balance.ToString("N2")</td></tr>
+                @foreach (var l in Model.Page.Lines)
+                {
+                    balance += l.Debit - l.Credit;
+                    <tr>
+                        <td class="nowrap">@l.Journal.PostedOn.ToString("dd MMM yyyy")</td><td class="nowrap">@Html.ActionLink(l.Journal.Number, "Journal", new { id = l.JournalId })</td><td>@l.Journal.Document</td>
+                        <td>@(l.Details ?? l.Journal.Details)</td><td>@(l.Customer != null ? l.Customer.Name : l.User != null ? l.User.FullName : "")</td><td>@(l.Job == null ? "" : l.Job.JobNumber)</td>
+                        <td class="n">@(l.Debit > 0 ? l.Debit.ToString("N2") : "")</td><td class="n">@(l.Credit > 0 ? l.Credit.ToString("N2") : "")</td><td class="n">@balance.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p><small>A balance is debits less credits, so money owed and income show as negative.</small></p>
+    </div>
+}

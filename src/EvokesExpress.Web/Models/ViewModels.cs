@@ -323,4 +323,46 @@ namespace EvokesExpress.Web.Models
         public string Code { get; set; }
         public TrackingResult Result { get; set; }
     }
+
+    /// <summary>A period, for pages that show one.</summary>
+    public class PeriodModel
+    {
+        public DateTime? From { get; set; }
+        public DateTime? To { get; set; }
+
+        /// <summary>Fills in this month when a date is missing or cannot be used.</summary>
+        public void Complete()
+        {
+            var today = Clock.Now.Date;
+            To = To.HasValue && To.Value.Year > 1999 && To.Value.Year < 2100 ? To.Value.Date : today;
+            From = From.HasValue && From.Value.Year > 1999 && From <= To ? From.Value.Date : new DateTime(To.Value.Year, To.Value.Month, 1);
+        }
+    }
+
+    public class JournalListModel : PeriodModel
+    {
+        public string Search { get; set; }
+        public IList<Journal> Journals { get; set; }
+        /// <summary>The ids of the journals that were reversed.</summary>
+        public ISet<int> Reversed { get; set; }
+        public bool IsCut { get; set; }
+    }
+
+    public class LedgerModel : PeriodModel
+    {
+        public string Account { get; set; }
+        public LedgerPage Page { get; set; }
+        public IEnumerable<SelectListItem> Accounts { get; set; }
+    }
+
+    public class JournalModel
+    {
+        public JournalModel() { Lines = new List<JournalLineInput>(); }
+
+        [Required] public DateTime? Date { get; set; }
+        [Required] public string Details { get; set; }
+        public string Reference { get; set; }
+        public List<JournalLineInput> Lines { get; set; }
+        public IEnumerable<SelectListItem> Accounts { get; set; }
+    }
 }

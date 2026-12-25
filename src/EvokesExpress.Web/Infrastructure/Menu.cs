@@ -1,0 +1,71 @@
+using System.Collections.Generic;
+using System.Linq;
+using EvokesExpress.Core.Entities;
+using EvokesExpress.Core.Services;
+
+namespace EvokesExpress.Web.Infrastructure
+{
+    public class MenuPage
+    {
+        public string Group { get; set; }
+        public string Text { get; set; }
+        public string Controller { get; set; }
+        public string Action { get; set; }
+        /// <summary>The list, for pages of the list controller.</summary>
+        public string ListKey { get; set; }
+        /// <summary>The drawing of the icon.</summary>
+        public string Icon { get; set; }
+        /// <summary>Null when every signed-in user may open it.</summary>
+        public Permission? Permission { get; set; }
+        /// <summary>Other actions of the same controller that belong to this page.</summary>
+        public string[] AlsoFor { get; set; }
+    }
+
+    /// <summary>The left menu. The first page of a controller also covers its actions that no other page claims.</summary>
+    public static class Menu
+    {
+        private const string ListIcon = "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01";
+        private static readonly string[] Groups = { "Operations", "Accounts", "Client services", "Databases", "Setup" };
+
+        private static readonly MenuPage[] Pages =
+        {
+            Page("", "Overview", "Overview", "Index", "M3 10l9-7 9 7v11h-6v-7H9v7H3z", null),
+            Page("Operations", "Jobs", "Jobs", "Index", "M4 3h16v18H4zM8 8h8m-8 4h8m-8 4h5", null),
+            Page("Operations", "New job", "Jobs", "Create", "M12 3a9 9 0 1 0 .01 0M12 8v8M8 12h8", Permission.CreateJobs),
+            Page("Operations", "Status update", "Jobs", "BulkStatus", "M4 7V4h3m10 0h3v3m0 10v3h-3M7 20H4v-3M8 8v8m4-8v8m4-8v8", Permission.UpdateStatus),
+            Page("Operations", "Converter", "Jobs", "Converter", "M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10", null),
+            Page("Operations", "Track a shipment", "Track", "Index", "M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12zM12 7a3 3 0 1 0 .01 0", null),
+            Page("Accounts", "Journals", "Ledger", "Journals", "M5 3h14v18H5zM9 3v18M12 8h4m-4 4h4", Permission.SeeAccounts),
+            Page("Accounts", "General ledger", "Ledger", "Index", "M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14", Permission.SeeAccounts),
+            Page("Client services", "Rate cards", "RateCards", "Index", "M4 4h16v16H4zM4 9h16M9 9v11M13 13h4m-4 3h4", Permission.ManageRateCards),
+            Page("Client services", "Rate quote", "RateCards", "Quote", "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01", Permission.SeePrices),
+            Page("Setup", "Users", "Users", "Index", "M4 20v-1a7 7 0 0 1 14 0v1M11 3a4 4 0 1 0 .01 0M18 9l2 2 3-4", Permission.ManageUsers),
+            Page("Setup", "Activity log", "Activity", "Index", "M12 3a9 9 0 1 0 .01 0M12 7v5l3 2", Permission.SeeActivityLog)
+        };
+
+        /// <summary>The pages a person may open, by group.</summary>
+        public static IEnumerable<IGrouping<string, MenuPage>> For(User user)
+        {
+            var lists = ListCatalog.All.Where(l => l.VisibleTo(user)).Select(l => new MenuPage { Group = l.Group, Text = l.Title, Controller = "Lists", Action = "Index", ListKey = l.Key, Icon = ListIcon });
+            return Pages.Where(p => p.Permission == null || UserLevels.Can(user, p.Permission.Value)).Concat(lists)
+                .GroupBy(p => p.Group).OrderBy(g => System.Array.IndexOf(Groups, g.Key));
+        }
+
+        /// <summary>The page that a request belongs to, or null.</summary>
+        public static MenuPage Current(string controller, string action, string id)
+        {
+            if (controller == "Lists")
+            {
+                var list = ListCatalog.Find(id);
+                return list == null ? null : new MenuPage { Group = list.Group, Text = list.Title, Controller = "Lists", Action = "Index", ListKey = list.Key };
+            }
+            var pages = Pages.Where(p => p.Controller == controller).ToList();
+            return pages.FirstOrDefault(p => p.Action == action || (p.AlsoFor != null && p.AlsoFor.Contains(action))) ?? pages.FirstOrDefault();
+        }
+
+        private static MenuPage Page(string group, string text, string controller, string action, string icon, Permission? permission, params string[] alsoFor)
+        {
+            return new MenuPage { Group = group, Text = text, Controller = controller, Action = action, Icon = icon, Permission = permission, AlsoFor = alsoFor };
+        }
+    }
+}

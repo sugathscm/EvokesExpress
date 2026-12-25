@@ -540,5 +540,54 @@ namespace EvokesExpress.Tests
             input.CustomerId = saved.Id;
             Refused(() => new JobService(_db).Create(_operations, input, "EX"));
         }
+
+        private static JournalLineInput Line(string account, decimal debit, decimal credit) { return new JournalLineInput { AccountCode = account, Debit = debit == 0 ? (decimal?)null : debit, Credit = credit == 0 ? (decimal?)null : credit }; }
+
+        [TestMethod]
+        public void Journals_balance_and_are_corrected_by_a_reversal()
+        {
+            var ledger = new LedgerService(_db);
+            var today = Clock.Now.Date;
+            var before = ledger.Read(_admin, "1510", today, today).Lines.Count;
+            var journal = ledger.PostManual(_accountant, today, "New printer", "INV 7", new[] { Line("1510", 100.25m, 0), Line("1110", 0, 100.25m), new JournalLineInput() });
+            StringAssert.StartsWith(journal.Number, "JV" + today.ToString("yy") + "-");
+            Refused(() => ledger.ReverseManual(_accountant, journal.Id, "x"));
+            var reversal = ledger.ReverseManual(_accountant, journal.Id, "Bought twice");
+            Refused(() => ledger.ReverseManual(_accountant, journal.Id, "Bought twice"));
+            Refused(() => ledger.ReverseManual(_accountant, reversal.Id, "Bought twice"));
+            var page = ledger.Read(_admin, "1510", today, today);
+            Assert.AreEqual(before + 2, page.Lines.Count);
+            Assert.AreEqual(0m, page.Opening + page.Lines.Sum(l => l.Debit - l.Credit));
+        }
+
+        [TestMethod]
+        public void Journal_rules_are_enforced()
+        {
+            var ledger = new LedgerService(_db);
+            var today = Clock.Now.Date;
+            var good = new[] { Line("6030", 10, 0), Line("1010", 0, 10) };
+            Refused(() => ledger.PostManual(_operations, today, "Rent", null, good));
+            Refused(() => ledger.PostManual(_accountant, today, "", null, good));
+            Refused(() => ledger.PostManual(_accountant, today.AddDays(1), "Rent", null, good));
+            Refused(() => ledger.PostManual(_accountant, today, "Rent", null, new[] { Line("6030", 10, 0), Line("1010", 0, 9.99m) }));
+            Refused(() => ledger.PostManual(_accountant, today, "Rent", null, new[] { Line("6030", 10, 10), Line("1010", 0, 10) }));
+            Refused(() => ledger.PostManual(_accountant, today, "Rent", null, new[] { Line("6030", 10.001m, 0), Line("1010", 0, 10.001m) }));
+            Refused(() => ledger.PostManual(_accountant, today, "Rent", null, new[] { Line("1200", 10, 0), Line("1010", 0, 10) })); // customers owe through invoices only
+            Refused(() => ledger.PostManual(_accountant, today, "Rent", null, new[] { new JournalLineInput { AccountCode = "6030", Debit = 10, JobNumber = "NOPE" }, Line("1010", 0, 10) }));
+            _db.Database.ExecuteSqlCommand("UPDATE CompanySettings SET BooksLockedTo = {0}", new DateTime(2026, 1, 31));
+            Refused(() => ledger.PostManual(_accountant, new DateTime(2026, 1, 31), "Rent", null, good));
+            ledger.PostManual(_accountant, new DateTime(2026, 2, 1), "Rent", null, good);
+            Assert.AreEqual(10m, ledger.Read(_admin, "6030", new DateTime(2026, 3, 1), new DateTime(2026, 3, 31)).Opening);
+            Assert.AreEqual(0m, ledger.Read(_admin, "6030", new DateTime(2026, 4, 1), new DateTime(2026, 4, 30)).Opening); // a new financial year
+        }
+
+        [TestMethod]
+        public void The_database_refuses_changes_to_posted_journals()
+        {
+            var journal = new LedgerService(_db).PostManual(_accountant, Clock.Now, "Cash to bank", null, new[] { Line("1110", 5, 0), Line("1010", 0, 5) });
+            Assert.ThrowsException<SqlException>(() => _db.Database.ExecuteSqlCommand("UPDATE JournalLines SET Debit = Debit + 1 WHERE Debit > 0 AND JournalId = {0}", journal.Id));
+            Assert.ThrowsException<SqlException>(() => _db.Database.ExecuteSqlCommand("DELETE FROM JournalLines WHERE JournalId = {0}", journal.Id));
+            Refused(() => new ListService(_db).Save(_accountant, ListCatalog.Find("accounts"), "1200", new System.Collections.Generic.Dictionary<string, string> { { "Name", "Trade receivables" }, { "GroupName", "Receivables" }, { "IsActive", "false" } }));
+        }
     }
 }
