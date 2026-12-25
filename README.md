@@ -17,6 +17,7 @@ Courier and air-cargo management for Sri Lanka.
 - Customers and users
 - Outbound, inbound and domestic job booking, with chargeable weight
 - Job corrections and courier assignment, with changes in the audit log
+- Evokes One Console layout with light and dark themes, and an overview of what needs attention
 - Printed waybills, a barcode label for each box, and the job list as CSV
 - Status update for many jobs at once, and a volumetric weight converter
 - Status updates; couriers see only their own jobs

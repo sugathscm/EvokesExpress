@@ -1,12 +1,14 @@
 @model IList<Customer>
 @{ ViewBag.Title = "Customers"; }
-<form class="card bar" action="@Url.Action("Index")">
-    <label>Name or phone <input name="search" value="@ViewBag.Search"></label>
-    <button>Search</button>
+@section Actions {
     @if (ViewBag.CanEdit)
     {
         @Html.ActionLink("New customer", "Edit", new { id = "" }, new { @class = "button" })
     }
+}
+<form class="card bar" action="@Url.Action("Index")">
+    <label>Name or phone <input name="search" value="@ViewBag.Search"></label>
+    <button>Search</button>
 </form>
 <div class="card scroll">
     @if (Model.Count == 0)

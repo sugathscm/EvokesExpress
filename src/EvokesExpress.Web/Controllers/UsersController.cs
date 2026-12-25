@@ -43,7 +43,7 @@ namespace EvokesExpress.Web.Controllers
 
         private ActionResult CreateView(UserCreateModel model)
         {
-            model.RoleChoices = UserLevels.All.Select(r => new SelectListItem { Value = r, Text = r == "CustomerService" ? "Customer service" : r }).ToList();
+            model.RoleChoices = UserLevels.All.Select(r => new SelectListItem { Value = r, Text = UserLevels.Label(r) }).ToList();
             return View("Create", model);
         }
     }

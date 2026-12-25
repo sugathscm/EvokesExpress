@@ -1,0 +1,78 @@
+@model OverviewModel
+@{
+    ViewBag.Title = "Operations overview";
+    var user = ViewBag.CurrentUser as User;
+    var today = Model.Today.ToString("yyyy-MM-dd");
+}
+@helper Check(string text, string note, int count, object filter)
+{
+    <a href="@Url.Action("Index", "Jobs", filter)"><span>@text<small>@note</small></span><b>@count<span aria-hidden="true">›</span></b></a>
+}
+@section Actions {
+    @if (UserLevels.Can(user, Permission.CreateJobs))
+    {
+        @Html.ActionLink("New job", "Create", "Jobs", null, new { @class = "button" })
+    }
+    @if (UserLevels.Can(user, Permission.UpdateStatus))
+    {
+        @Html.ActionLink("Status update", "BulkStatus", "Jobs", null, new { @class = "button secondary" })
+    }
+    @Html.ActionLink("Booked today →", "Index", "Jobs", new { from = today, to = today }, new { @class = "button secondary" })
+}
+<section class="priority">
+    @if (Model.Next != null)
+    {
+        var problem = Model.Next.Status.Kind == "Exception";
+        <div>
+            <small>@(problem ? "Needs attention · " + Model.Problems : "Needs a courier · " + Model.NotAssigned)</small>
+            <h2>@Model.Next.Customer.Name</h2>
+            <p>@Model.Next.JobNumber · @Model.Next.Origin to @Model.Next.Destination · @Model.Next.Status.Name</p>
+        </div>
+        @Html.ActionLink("Open job →", "Details", "Jobs", new { id = Model.Next.Id }, new { @class = "button" })
+    }
+    else
+    {
+        <div>
+            <small>All clear</small>
+            <h2>No job needs attention</h2>
+            <p>Jobs with a problem, or without a courier, show up here.</p>
+        </div>
+    }
+</section>
+<div class="overview">
+    <section class="card">
+        <div class="row"><h2>Open jobs · @Model.ActiveCount</h2>@Html.ActionLink("All open jobs", "Index", "Jobs", new { show = "Active" }, null)</div>
+        @if (Model.Jobs.Count == 0)
+        {
+            <p>No open jobs.</p>
+        }
+        else
+        {
+            <div class="scroll">
+                <table>
+                    <thead><tr><th>Customer</th><th>Route</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var job in Model.Jobs)
+                        {
+                            <tr>
+                                <td>@Html.ActionLink(job.Customer.Name, "Details", "Jobs", new { id = job.Id }, null)<small>@job.JobNumber · @job.JobDate.ToString("dd MMM")</small></td>
+                                <td>@job.Origin to @job.Destination</td>
+                                <td><span class="tag @job.Status.Kind.ToLowerInvariant()">@job.Status.Name</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+    <section class="card checks">
+        <h2>Daily checks</h2>
+        @Check("Booked today", "New bookings", Model.BookedToday, new { from = today, to = today })
+        @Check("With a problem", "Held or not delivered", Model.Problems, new { show = "Problem" })
+        @if (Model.NotAssigned.HasValue)
+        {
+            @Check("No courier", "Open jobs to assign", Model.NotAssigned.Value, new { show = "Active", courier = 0 })
+        }
+        @Check("Out for delivery", "With couriers now", Model.OutForDelivery, new { status = "OFD" })
+    </section>
+</div>

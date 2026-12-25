@@ -36,6 +36,8 @@ namespace EvokesExpress.Core.Services
         public int? CourierId { get; set; }
         public DateTime? From { get; set; }
         public DateTime? To { get; set; }
+        /// <summary>"Active" for jobs not finished yet, "Problem" for jobs with a problem, or blank for all.</summary>
+        public string Show { get; set; }
     }
 
     public class ScanResult
@@ -100,6 +102,8 @@ namespace EvokesExpress.Core.Services
             else if (filter.CourierId.HasValue) { jobs = jobs.Where(j => j.CourierId == filter.CourierId); }
             if (filter.From.HasValue) { jobs = jobs.Where(j => j.JobDate >= filter.From); }
             if (filter.To.HasValue) { jobs = jobs.Where(j => j.JobDate <= filter.To); }
+            if (filter.Show == "Active") { jobs = jobs.Where(j => j.Status.Kind != "Done"); }
+            else if (filter.Show == "Problem") { jobs = jobs.Where(j => j.Status.Kind == "Exception"); }
             return jobs;
         }
 

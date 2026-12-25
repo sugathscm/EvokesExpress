@@ -270,6 +270,12 @@ namespace EvokesExpress.Tests
             Assert.IsFalse(finds(new JobFilter { From = Clock.Now.Date.AddDays(1) }));
             Assert.IsFalse(finds(new JobFilter { To = Clock.Now.Date.AddDays(-1) }));
             Assert.IsFalse(jobs.Search(_rider, new JobFilter()).Any(j => j.Id == id));
+            Assert.IsTrue(finds(new JobFilter { Show = "Active" }));
+            Assert.IsFalse(finds(new JobFilter { Show = "Problem" }));
+            jobs.UpdateStatus(_operations, id, "ATTEMPT", "Kandy", null, null);
+            Assert.IsTrue(finds(new JobFilter { Show = "Active" }) && finds(new JobFilter { Show = "Problem" }));
+            jobs.UpdateStatus(_operations, id, "DELIVERED", "Kandy", "S. Fernando", null);
+            Assert.IsFalse(finds(new JobFilter { Show = "Active" }) || finds(new JobFilter { Show = "Problem" }));
         }
 
         [TestMethod]

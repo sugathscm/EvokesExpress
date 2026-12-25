@@ -209,7 +209,7 @@ namespace EvokesExpress.Web.Controllers
 
         private static JobFilter Filter(JobListModel model)
         {
-            return new JobFilter { Text = model.Search, StatusCode = model.Status, CourierId = model.Courier, From = model.From, To = model.To };
+            return new JobFilter { Text = model.Search, StatusCode = model.Status, CourierId = model.Courier, From = model.From, To = model.To, Show = model.Show };
         }
 
         private Job PrintJob(int id)

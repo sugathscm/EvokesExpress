@@ -138,6 +138,20 @@ namespace EvokesExpress.Web.Models
         public IList<JobPackage> Boxes { get; set; }
     }
 
+    public class OverviewModel
+    {
+        public DateTime Today { get; set; }
+        public int ActiveCount { get; set; }
+        public int BookedToday { get; set; }
+        public int Problems { get; set; }
+        public int OutForDelivery { get; set; }
+        /// <summary>Null for couriers, who see only their own jobs.</summary>
+        public int? NotAssigned { get; set; }
+        /// <summary>The oldest job with a problem, or else the oldest without a courier.</summary>
+        public Job Next { get; set; }
+        public IList<Job> Jobs { get; set; }
+    }
+
     public class JobListModel
     {
         public string Search { get; set; }
@@ -146,6 +160,7 @@ namespace EvokesExpress.Web.Models
         public int? Courier { get; set; }
         public DateTime? From { get; set; }
         public DateTime? To { get; set; }
+        public string Show { get; set; }
         public IEnumerable<SelectListItem> StatusChoices { get; set; }
         /// <summary>Null for couriers, who see only their own jobs.</summary>
         public IEnumerable<SelectListItem> CourierChoices { get; set; }

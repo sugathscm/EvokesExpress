@@ -8,14 +8,25 @@
     {
         return new
         {
-            search = Model.Search, status = Model.Status, courier = Model.Courier, page,
+            search = Model.Search, status = Model.Status, courier = Model.Courier, show = Model.Show, page,
             from = Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : null,
             to = Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : null
         };
     }
 }
+@section Actions {
+    @if (UserLevels.Can(user, Permission.CreateJobs))
+    {
+        @Html.ActionLink("New job", "Create", new { id = "" }, new { @class = "button" })
+    }
+    @if (Model.Jobs.Count > 0)
+    {
+        @Html.ActionLink("Export CSV", "Export", PageLink(1), new { @class = "button secondary" })
+    }
+}
 <form class="card bar" action="@Url.Action("Index")">
-    <label>Job, tracking code, name or phone @Html.TextBoxFor(m => m.Search)</label>
+    <label>Search @Html.TextBoxFor(m => m.Search, new { placeholder = "Number, name or phone" })</label>
+    <label>Show @Html.DropDownListFor(m => m.Show, new[] { new SelectListItem { Value = "Active", Text = "Open jobs" }, new SelectListItem { Value = "Problem", Text = "With a problem" } }, "All jobs")</label>
     <label>Status @Html.DropDownListFor(m => m.Status, Model.StatusChoices, "All")</label>
     @if (Model.CourierChoices != null)
     {
@@ -24,10 +35,6 @@
     <label>Booked from @Html.TextBoxFor(m => m.From, "{0:yyyy-MM-dd}", new { type = "date" })</label>
     <label>Booked to @Html.TextBoxFor(m => m.To, "{0:yyyy-MM-dd}", new { type = "date" })</label>
     <button>Search</button>
-    @if (UserLevels.Can(user, Permission.CreateJobs))
-    {
-        @Html.ActionLink("New job", "Create", new { id = "" }, new { @class = "button" })
-    }
 </form>
 <div class="card scroll">
     @if (Model.Jobs.Count == 0)
@@ -55,18 +62,17 @@
             </tbody>
         </table>
     }
-    <p>
-        @if (Model.Jobs.Count > 0)
-        {
-            @Html.ActionLink("Export CSV", "Export", PageLink(1))
-        }
-        @if (Model.Page > 1)
-        {
-            @Html.ActionLink("Newer", "Index", PageLink(Model.Page - 1))
-        }
-        @if (Model.HasNext)
-        {
-            @Html.ActionLink("Older", "Index", PageLink(Model.Page + 1))
-        }
-    </p>
+    @if (Model.Page > 1 || Model.HasNext)
+    {
+        <p class="pages">
+            @if (Model.Page > 1)
+            {
+                @Html.ActionLink("Newer", "Index", PageLink(Model.Page - 1))
+            }
+            @if (Model.HasNext)
+            {
+                @Html.ActionLink("Older", "Index", PageLink(Model.Page + 1))
+            }
+        </p>
+    }
 </div>

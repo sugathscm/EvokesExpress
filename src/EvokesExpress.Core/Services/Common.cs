@@ -47,6 +47,12 @@ namespace EvokesExpress.Core.Services
             get { return Map.Keys; }
         }
 
+        /// <summary>The name people see for a user level.</summary>
+        public static string Label(string role)
+        {
+            return role == "CustomerService" ? "Customer service" : role;
+        }
+
         public static bool Can(User user, Permission permission)
         {
             Permission[] granted;
