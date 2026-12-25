@@ -147,6 +147,93 @@ namespace EvokesExpress.Tests
         }
 
         [TestMethod]
+        public void Editing_corrects_a_job_and_logs_what_changed()
+        {
+            var jobs = new JobService(_db);
+            var input = Input();
+            input.CourierId = null;
+            var job = jobs.Create(_operations, input, "EX");
+            input.CourierId = _rider.Id;
+            input.CodAmount = 5000;
+            input.ConsigneePhone = "0771111111";
+            input.Packages = new[] { WeightTests.Pack(2, 30, 20, 15, 1.5m), WeightTests.Pack(1, 10, 10, 10, 4) };
+            jobs.Update(_operations, job.Id, input, job.RowVersion);
+
+            using (var fresh = new EvokesExpressContext(Connection(Name)))
+            {
+                var saved = fresh.Jobs.Single(j => j.Id == job.Id);
+                Assert.AreEqual(_rider.Id, saved.CourierId);
+                Assert.AreEqual(5000m, saved.CodAmount);
+                Assert.AreEqual("0771111111", saved.ConsigneePhone);
+                Assert.AreEqual(3, saved.Pieces);
+                Assert.AreEqual(7m, saved.ChargeableKg);
+                Assert.AreEqual(2, fresh.JobPackages.Count(p => p.JobId == job.Id));
+                var log = fresh.AuditEntries.Single(a => a.Action == "job.edit" && a.Detail.StartsWith(job.JobNumber));
+                Assert.AreEqual(job.JobNumber + ": COD 4500.00 to 5000.00, courier none to rider1, consignee phone, packages", log.Detail);
+            }
+        }
+
+        [TestMethod]
+        public void Editing_rules_are_enforced()
+        {
+            var jobs = new JobService(_db);
+            var job = jobs.Create(_operations, Input(), "EX");
+            Refused(() => jobs.Update(_accountant, job.Id, Input(), job.RowVersion));
+            Refused(() => jobs.Update(_rider, job.Id, Input(), job.RowVersion));
+            Refused(() => jobs.Update(_operations, job.Id, Input("IEX-IN"), job.RowVersion)); // another job type
+            jobs.UpdateStatus(_rider, job.Id, "DELIVERED", "Kandy", "S. Fernando", null);
+            Refused(() => jobs.Update(_operations, job.Id, Input(), job.RowVersion)); // closed
+        }
+
+        [TestMethod]
+        public void Editing_an_outdated_copy_is_refused()
+        {
+            var job = new JobService(_db).Create(_operations, Input(), "EX");
+            var opened = job.RowVersion;
+            new JobService(_db).UpdateStatus(_rider, job.Id, "OFD", "Kandy", null, null);
+            using (var other = new EvokesExpressContext(Connection(Name)))
+            {
+                var changed = Input();
+                changed.Packages = new[] { WeightTests.Pack(1, 15, 20, 30, 1.255m) }; // the totals stay the same
+                Refused(() => new JobService(other).Update(_operations, job.Id, changed, opened));
+            }
+            Assert.AreEqual(30m, _db.JobPackages.AsNoTracking().Single(p => p.JobId == job.Id).LengthCm);
+        }
+
+        [TestMethod]
+        public void Switched_off_couriers_stay_on_their_jobs()
+        {
+            var users = new UserService(_db);
+            var leaver = users.Create(_admin, "leaver", "Leaver", UserLevels.Courier, Password);
+            var jobs = new JobService(_db);
+            var input = Input();
+            input.CourierId = leaver.Id;
+            var job = jobs.Create(_operations, input, "EX");
+            var unassigned = jobs.Create(_operations, Input(), "EX");
+            users.SetActive(_admin, leaver.Id, false);
+            input.Contents = "Toys";
+            jobs.Update(_operations, job.Id, input, job.RowVersion);
+            Refused(() => jobs.Update(_operations, unassigned.Id, input, unassigned.RowVersion));
+        }
+
+        [TestMethod]
+        public void Job_list_filters()
+        {
+            var jobs = new JobService(_db);
+            var input = Input();
+            input.CourierId = null;
+            var id = jobs.Create(_operations, input, "EX").Id;
+            Func<JobFilter, bool> finds = f => jobs.Search(_operations, f).Any(j => j.Id == id);
+            Assert.IsTrue(finds(new JobFilter()));
+            Assert.IsTrue(finds(new JobFilter { CourierId = 0, StatusCode = "BOOKED", From = Clock.Now.Date, To = Clock.Now.Date }));
+            Assert.IsFalse(finds(new JobFilter { CourierId = _rider.Id }));
+            Assert.IsFalse(finds(new JobFilter { StatusCode = "OFD" }));
+            Assert.IsFalse(finds(new JobFilter { From = Clock.Now.Date.AddDays(1) }));
+            Assert.IsFalse(finds(new JobFilter { To = Clock.Now.Date.AddDays(-1) }));
+            Assert.IsFalse(jobs.Search(_rider, new JobFilter()).Any(j => j.Id == id));
+        }
+
+        [TestMethod]
         public void Only_administrators_manage_users()
         {
             var users = new UserService(_db);

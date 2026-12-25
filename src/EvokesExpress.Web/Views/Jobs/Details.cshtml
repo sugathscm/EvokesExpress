@@ -23,6 +23,10 @@
                     <dt>Received by</dt><dd>@job.ReceivedBy</dd>
                 }
             </dl>
+            @if (Model.CanEdit)
+            {
+                <p>@Html.ActionLink("Edit job", "Edit", new { id = job.Id }, new { @class = "button" })</p>
+            }
         </section>
         <section class="card">
             <h2>Packages</h2>

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Web.Mvc;
@@ -87,6 +88,13 @@ namespace EvokesExpress.Web.Models
         public IEnumerable<SelectListItem> CourierChoices { get; set; }
     }
 
+    public class JobEditModel : JobCreateModel
+    {
+        public int Id { get; set; }
+        /// <summary>Stops one person from overwriting another's change.</summary>
+        public byte[] RowVersion { get; set; }
+    }
+
     public class StatusUpdateModel
     {
         [Required, Display(Name = "New status")] public string StatusCode { get; set; }
@@ -98,6 +106,14 @@ namespace EvokesExpress.Web.Models
     public class JobListModel
     {
         public string Search { get; set; }
+        public string Status { get; set; }
+        /// <summary>A courier's user id, or 0 for jobs without a courier.</summary>
+        public int? Courier { get; set; }
+        public DateTime? From { get; set; }
+        public DateTime? To { get; set; }
+        public IEnumerable<SelectListItem> StatusChoices { get; set; }
+        /// <summary>Null for couriers, who see only their own jobs.</summary>
+        public IEnumerable<SelectListItem> CourierChoices { get; set; }
         public int Page { get; set; }
         public bool HasNext { get; set; }
         public IList<Job> Jobs { get; set; }
@@ -110,6 +126,7 @@ namespace EvokesExpress.Web.Models
         public StatusUpdateModel Update { get; set; }
         public IEnumerable<SelectListItem> StatusChoices { get; set; }
         public bool CanUpdate { get; set; }
+        public bool CanEdit { get; set; }
     }
 
     public class TrackModel
