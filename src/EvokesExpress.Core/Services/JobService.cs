@@ -149,6 +149,7 @@ namespace EvokesExpress.Core.Services
         {
             UserLevels.Demand(user, Permission.CreateJobs);
             var service = CheckedService(input, null, null, null);
+            CheckCredit(input);
             var weight = WeightCalculator.Calculate(input.Packages, service.VolumetricDivisor, service.RoundUpToKg);
             var now = Clock.Now;
 
@@ -189,9 +190,17 @@ namespace EvokesExpress.Core.Services
             var entry = _db.Entry(job);
             entry.Property(j => j.RowVersion).OriginalValue = rowVersion ?? new byte[8];
             var oldCourierId = job.CourierId;
+            var oldCustomerId = job.CustomerId;
+            if (input.CustomerId != job.CustomerId || (input.PaymentType ?? "Credit") != job.PaymentType) { CheckCredit(input); }
             var oldCod = job.CodAmount;
             Fill(job, input, service, weight);
             _db.ChangeTracker.DetectChanges();
+            if (job.CustomerId != oldCustomerId)
+            {
+                // Charges not billed yet follow the job to its new customer.
+                foreach (var charge in _db.JobCharges.Where(c => c.JobId == jobId && c.BillToId == oldCustomerId && c.InvoiceId == null)) { charge.BillToId = job.CustomerId; }
+            }
+            if (job.CodAmount != oldCod && _db.CodCollections.Any(c => c.JobId == jobId && !c.IsVoid)) { throw new BusinessException("The COD cash of this job is already recorded, so the amount cannot change."); }
             var changes = EditLabels.Where(l => entry.Property(l.Key).IsModified).Select(l => l.Value).ToList();
             if (job.CourierId != oldCourierId) { changes.Insert(0, "courier " + CourierName(oldCourierId) + " to " + CourierName(job.CourierId)); }
             if (job.CodAmount != oldCod) { changes.Insert(0, "COD " + Money(oldCod) + " to " + Money(job.CodAmount)); }
@@ -426,6 +435,17 @@ namespace EvokesExpress.Core.Services
             job.ActualKg = weight.ActualKg;
             job.VolumetricKg = weight.VolumetricKg;
             job.ChargeableKg = weight.ChargeableKg;
+        }
+
+        /// <summary>Stops new credit jobs for a customer who already owes the credit limit or more.</summary>
+        private void CheckCredit(NewJob input)
+        {
+            if ((input.PaymentType ?? "Credit") != "Credit") { return; }
+            var customer = _db.Customers.AsNoTracking().SingleOrDefault(c => c.Id == input.CustomerId);
+            if (customer != null && customer.CreditLimit > 0 && BillingService.Owed(_db, customer.Id) >= customer.CreditLimit)
+            {
+                throw new BusinessException(customer.Name + " has reached the credit limit. Take cash, or ask an accountant or manager.");
+            }
         }
 
         private int HomeBranch(User user)

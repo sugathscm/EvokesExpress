@@ -1,0 +1,78 @@
+@model Invoice
+@{
+    Layout = "~/Views/Shared/_Print.cshtml";
+    ViewBag.Paper = "document";
+    var company = (CompanySettings)ViewBag.Company;
+    ViewBag.Title = Model.Number;
+    ViewBag.Back = Url.Action("Details", new { id = Model.Id });
+    // A tax invoice states its values in rupees, with dates as MM/DD/YYYY.
+    var tax = Model.IsTaxInvoice;
+    var date = tax ? "MM'/'dd'/'yyyy" : "dd MMM yyyy";
+    var rupees = tax || Model.Currency == "LKR";
+    var money = rupees ? "LKR" : Model.Currency;
+    var total = rupees ? Model.TotalLkr : Model.Total;
+}
+<div class="paper">
+    @if (Model.IsVoid)
+    {
+        <p class="void">VOID</p>
+    }
+    <div class="top">
+        <div><h2>@company.CompanyName</h2><p>@company.Address</p><p>@company.Phone</p>@if (tax) {<p>TIN <b>@company.VatTin</b></p>}@if (tax && company.SsclNumber != null) {<p>SSCL registration @company.SsclNumber</p>}</div>
+        <div class="right"><h1>@(tax ? "TAX INVOICE" : "INVOICE")</h1><p><b>@Model.Number</b></p></div>
+    </div>
+    <div class="top">
+        <div><small>@(tax ? "Purchaser" : "Bill to")</small><p><b>@Model.PartyName</b></p><p>@Model.PartyAddress</p>@if (Model.PartyTin != null) {<p>TIN @Model.PartyTin</p>}</div>
+        <table class="facts">
+            <tr><td>Date of invoice</td><td>@Model.PostedOn.ToString(date)</td></tr>
+            <tr><td>Date of supply</td><td>@Model.SuppliedOn.ToString(date)</td></tr>
+            <tr><td>Payment due</td><td>@Model.DueOn.ToString(date)</td></tr>
+            <tr><td>Mode of payment</td><td>@Model.PaymentMode</td></tr>
+        </table>
+    </div>
+    <table class="lines">
+        <thead><tr><th>Reference</th><th>Description</th><th class="n">Quantity</th><th class="n">Unit price</th><th class="n">Amount @(tax ? "excluding VAT " : "")(@money)</th></tr></thead>
+        <tbody>
+            @foreach (var l in Model.Lines.OrderBy(x => x.Id))
+            {
+                <tr>
+                    <td>@(l.Job == null ? "" : l.Job.JobNumber)</td>
+                    <td>@l.Description
+                        @if (l.Job != null)
+                        {
+                            <small>@l.Job.Origin to @l.Job.Destination@(l.Job.MasterAwb == null ? "" : ", AWB " + l.Job.MasterAwb)</small>
+                        }
+                        @if (tax)
+                        {
+                            <small>VAT @(l.VatTreatment == "Zero" ? "0% (zero-rated)" : Model.VatRate.ToString("0.##") + "%")</small>
+                        }
+                    </td>
+                    <td class="n">@l.Quantity.ToString("0.###")</td><td class="n">@((rupees ? PriceService.Money(l.UnitPrice * Model.ExchangeRate) : l.UnitPrice).ToString("N2"))</td><td class="n">@((rupees ? l.NetLkr : l.Net).ToString("N2"))</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr><td colspan="4" class="n">Net value</td><td class="n">@((rupees ? Model.Lines.Sum(l => l.NetLkr) : Model.Net).ToString("N2"))</td></tr>
+            @if (Model.Sscl > 0)
+            {
+                <tr><td colspan="4" class="n">SSCL @Model.SsclRate.ToString("0.##")%</td><td class="n">@((rupees ? Model.Lines.Sum(l => l.SsclLkr) : Model.Sscl).ToString("N2"))</td></tr>
+            }
+            @if (tax)
+            {
+                <tr><td colspan="4" class="n">VAT @Model.VatRate.ToString("0.##")%</td><td class="n">@Model.Lines.Sum(l => l.VatLkr).ToString("N2")</td></tr>
+            }
+            <tr class="sum"><td colspan="4" class="n">Total @(tax ? "including VAT " : "")(@money)</td><td class="n">@total.ToString("N2")</td></tr>
+        </tfoot>
+    </table>
+    <p><i>@MoneyWords.Write(total, money)</i></p>
+    @if (Model.Currency != "LKR" && tax)
+    {
+        <p>Payable in @Model.Currency: <b>@Model.Total.ToString("N2")</b>, at LKR @Model.ExchangeRate.ToString("0.00####") for each @Model.Currency.</p>
+    }
+    @if (Model.Notes != null)
+    {
+        <p class="gap">@Model.Notes</p>
+    }
+    <div class="top foot"><div class="lines-kept">@company.InvoiceTerms
+@company.BankDetails</div><div class="sign">Authorised signature</div></div>
+</div>

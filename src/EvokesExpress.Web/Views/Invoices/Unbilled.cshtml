@@ -1,0 +1,28 @@
+@model IList<UnbilledRow>
+@{
+    ViewBag.Title = "Unbilled charges";
+    var canBill = UserLevels.Can((User)ViewBag.CurrentUser, Permission.EditBilling);
+}
+@section Actions {
+    @Html.ActionLink("Export CSV", "ExportUnbilled", new { id = "" }, new { @class = "button secondary" })
+}
+<div class="card scroll">
+    @if (Model.Count == 0)
+    {
+        <p>Every charge is billed.</p>
+    }
+    else
+    {
+        <p>Choose a customer to bill one job, or many together.</p>
+        <table>
+            <thead><tr><th>Customer</th><th class="n">Jobs</th><th>Oldest job</th><th class="n">Not billed (LKR, before tax)</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr><td>@if (canBill) {@Html.ActionLink(r.Name, "Bill", new { id = r.PartyId })} else {<span>@r.Name</span>}</td><td class="n">@r.Jobs</td><td>@r.Oldest.ToString("dd MMM yyyy")</td><td class="n">@r.AmountLkr.ToString("N2")</td></tr>
+                }
+                <tr class="total"><td colspan="3">Total</td><td class="n">@Model.Sum(r => r.AmountLkr).ToString("N2")</td></tr>
+            </tbody>
+        </table>
+    }
+</div>

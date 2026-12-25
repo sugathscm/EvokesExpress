@@ -589,5 +589,147 @@ namespace EvokesExpress.Tests
             Assert.ThrowsException<SqlException>(() => _db.Database.ExecuteSqlCommand("DELETE FROM JournalLines WHERE JournalId = {0}", journal.Id));
             Refused(() => new ListService(_db).Save(_accountant, ListCatalog.Find("accounts"), "1200", new System.Collections.Generic.Dictionary<string, string> { { "Name", "Trade receivables" }, { "GroupName", "Receivables" }, { "IsActive", "false" } }));
         }
+
+        private Customer NewCustomer(string name, decimal limit = 0)
+        {
+            var customer = _db.Customers.Add(new Customer { Name = name, Code = "T" + Guid.NewGuid().ToString("N").Substring(0, 8), CountryCode = "LK", BillingCurrency = "LKR", BillingModel = "Credit", CreditLimit = limit, CreditDays = 30, IsCustomer = true, IsActive = true, CreatedAt = Clock.Now });
+            _db.SaveChanges();
+            return customer;
+        }
+
+        private Job JobFor(Customer customer, params ChargeInput[] charges)
+        {
+            var input = Input();
+            input.CustomerId = customer.Id;
+            var job = new JobService(_db).Create(_operations, input, "EX");
+            foreach (var c in charges) { new ChargeService(_db).Add(_accountant, job.Id, c); }
+            return job;
+        }
+
+        private static ChargeInput Charge(string code, decimal price, string currency = "LKR", decimal? rate = null) { return new ChargeInput { ChargeCode = code, Quantity = 1, UnitPrice = price, Currency = currency, ExchangeRate = rate }; }
+
+        private int[] Unbilled(Customer customer) { return _db.JobCharges.Where(c => c.BillToId == customer.Id && c.InvoiceId == null).Select(c => c.Id).ToArray(); }
+
+        /// <summary>What the ledger says a customer owes. It must always match the open documents.</summary>
+        private decimal Owes(Customer customer, string account = "1200")
+        {
+            return _db.JournalLines.Where(l => l.AccountCode == account && l.CustomerId == customer.Id).Sum(l => (decimal?)(l.Debit - l.Credit)) ?? 0;
+        }
+
+        private void RegisterForTax() { _db.Database.ExecuteSqlCommand("UPDATE CompanySettings SET VatTin = '123456789', SsclNumber = 'S1', VatRate = 18, SsclRate = 2.5"); }
+
+        [TestMethod]
+        public void Invoices_split_tax_and_plain_charges_and_can_be_voided()
+        {
+            RegisterForTax();
+            var customer = NewCustomer("Billing one");
+            JobFor(customer, Charge("HANDLE", 1000), Charge("FRT-OUT", 500), Charge("DUTY", 300));
+            var billing = new BillingService(_db);
+            Refused(() => billing.BillCharges(_operations, new InvoiceInput { PartyId = customer.Id }, Unbilled(customer)));
+            var made = billing.BillCharges(_accountant, new InvoiceInput { PartyId = customer.Id }, Unbilled(customer));
+            Assert.AreEqual(2, made.Count);
+            var tax = made[0];
+            Assert.IsTrue(tax.IsTaxInvoice);
+            StringAssert.Matches(tax.Number, new System.Text.RegularExpressions.Regex("^[0-9]{2}[A-Z]{3}_[A-Z0-9]+_[0-9]{5}$"));
+            Assert.AreEqual(1500m, tax.Net);
+            Assert.AreEqual(25m, tax.Sscl);
+            Assert.AreEqual(184.5m, tax.Vat); // 18% of 1,025
+            Assert.IsFalse(made[1].IsTaxInvoice);
+            Assert.AreEqual(300m, made[1].Total);
+            Assert.AreEqual(tax.Total + 300, Owes(customer));
+            Assert.AreEqual(Clock.Now.Date.AddDays(30), tax.DueOn);
+            Refused(() => billing.BillCharges(_accountant, new InvoiceInput { PartyId = customer.Id }, _db.JobCharges.Where(c => c.InvoiceId == tax.Id).Select(c => c.Id).ToArray())); // already billed
+            Refused(() => billing.Void(_accountant, tax.Id, "x"));
+            billing.Void(_accountant, tax.Id, "Wrong customer");
+            Assert.AreEqual(300m, Owes(customer));
+            Assert.AreEqual(2, Unbilled(customer).Length);
+            var again = billing.BillCharges(_accountant, new InvoiceInput { PartyId = customer.Id }, Unbilled(customer)).Single();
+            Assert.AreEqual(int.Parse(tax.Number.Split('_')[2]) + 1, int.Parse(again.Number.Split('_')[2]));
+        }
+
+        [TestMethod]
+        public void Receipts_and_credit_notes_settle_an_invoice()
+        {
+            RegisterForTax();
+            var customer = NewCustomer("Billing two");
+            JobFor(customer, Charge("HANDLE", 1000));
+            var billing = new BillingService(_db);
+            var payments = new PaymentService(_db);
+            var invoice = billing.BillCharges(_accountant, new InvoiceInput { PartyId = customer.Id }, Unbilled(customer)).Single(); // 1,209.50
+            var line = invoice.Lines.Single();
+            Refused(() => billing.Credit(_accountant, invoice.Id, Clock.Now, "Agreed discount", Amounts(line.Id, 1000.01m)));
+            var note = billing.Credit(_accountant, invoice.Id, Clock.Now, "Agreed discount", Amounts(line.Id, 100));
+            Assert.AreEqual(120.95m, note.Total);
+            var input = new PaymentInput { PartyId = customer.Id, Currency = "LKR", Amount = 1000, TaxWithheld = 50, AccountCode = "1110", Method = "Cheque" };
+            Refused(() => payments.Add(_accountant, true, input, Amounts(invoice.Id, 1050.01m))); // more than the money
+            var receipt = payments.Add(_accountant, true, input, Amounts(invoice.Id, 1050));
+            Assert.AreEqual(38.55m, Owes(customer));
+            Refused(() => billing.Credit(_accountant, invoice.Id, Clock.Now, "Agreed discount", Amounts(line.Id, 100))); // more than is unpaid
+            Refused(() => billing.Void(_accountant, invoice.Id, "Wrong customer"));
+            payments.Void(_accountant, receipt.Id, "Cheque returned");
+            Assert.AreEqual(1088.55m, Owes(customer));
+            billing.VoidCredit(_accountant, note.Id, "Not agreed after all");
+            // Crediting in two parts must leave no cents behind.
+            billing.Credit(_accountant, invoice.Id, Clock.Now, "Agreed discount", Amounts(line.Id, 333.33m));
+            billing.Credit(_accountant, invoice.Id, Clock.Now, "Agreed discount", Amounts(line.Id, 666.67m));
+            Assert.AreEqual(0m, Owes(customer));
+            Assert.AreEqual("Paid", BillingService.State(_db.Invoices.AsNoTracking().Single(i => i.Id == invoice.Id)));
+        }
+
+        private static System.Collections.Generic.Dictionary<int, decimal> Amounts(int id, decimal amount) { return new System.Collections.Generic.Dictionary<int, decimal> { { id, amount } }; }
+
+        [TestMethod]
+        public void Exchange_differences_leave_nothing_owed()
+        {
+            RegisterForTax();
+            var customer = NewCustomer("Billing three");
+            JobFor(customer, Charge("FRT-OUT", 100.01m, "USD", 300.123456m));
+            var billing = new BillingService(_db);
+            var payments = new PaymentService(_db);
+            var invoice = billing.BillCharges(_accountant, new InvoiceInput { PartyId = customer.Id, Currency = "USD", ExchangeRate = 300.123456m }, Unbilled(customer)).Single();
+            Assert.AreEqual(100.01m, invoice.Total);
+            Assert.AreEqual(30015.35m, invoice.TotalLkr);
+            var input = new PaymentInput { PartyId = customer.Id, Currency = "USD", ExchangeRate = 310, Amount = 150, AccountCode = "1120", Method = "Bank transfer" };
+            var receipt = payments.Add(_accountant, true, input, Amounts(invoice.Id, 40));
+            payments.Match(_accountant, receipt.Id, Amounts(invoice.Id, 60.01m));
+            Assert.AreEqual(-(49.99m * 310), Owes(customer)); // only the part on account is left
+            Refused(() => payments.Match(_accountant, receipt.Id, Amounts(invoice.Id, 1)));
+            payments.Void(_accountant, receipt.Id, "Entered twice");
+            Assert.AreEqual(30015.35m, Owes(customer));
+        }
+
+        [TestMethod]
+        public void Credit_limit_stops_new_credit_jobs()
+        {
+            var customer = NewCustomer("Billing four", 1000);
+            JobFor(customer, Charge("OTHER", 1000));
+            Refused(() => JobFor(customer));
+            var cash = Input();
+            cash.CustomerId = customer.Id;
+            cash.PaymentType = "Cash";
+            new JobService(_db).Create(_operations, cash, "EX");
+        }
+
+        [TestMethod]
+        public void Cod_is_owed_to_the_customer_until_it_is_paid_over()
+        {
+            var customer = NewCustomer("Billing five");
+            var job = JobFor(customer);
+            var cod = new CodService(_db);
+            Refused(() => cod.Collect(_accountant, new[] { job.Id }, Clock.Now)); // not delivered
+            new JobService(_db).UpdateStatus(_operations, job.Id, "DELIVERED", "Kandy", "S. Fernando", null);
+            Refused(() => cod.Collect(_operations, new[] { job.Id }, Clock.Now));
+            cod.Collect(_accountant, new[] { job.Id }, Clock.Now);
+            Assert.AreEqual(-4500m, Owes(customer, "2020"));
+            Refused(() => cod.Collect(_accountant, new[] { job.Id }, Clock.Now));
+            var cash = cod.ToRemit().Single(c => c.PartyId == customer.Id).Id;
+            var paid = cod.Remit(_accountant, customer.Id, new[] { cash }, Clock.Now, "1110", null);
+            Assert.AreEqual(0m, Owes(customer, "2020"));
+            Refused(() => cod.UndoCollect(_accountant, cash, "Entered twice"));
+            cod.VoidRemittance(_accountant, paid.Id, "Bank returned it");
+            cod.UndoCollect(_accountant, cash, "Entered twice");
+            Assert.AreEqual(0m, Owes(customer, "2020"));
+            Assert.IsTrue(cod.ToCollect().Any(j => j.Id == job.Id));
+        }
     }
 }

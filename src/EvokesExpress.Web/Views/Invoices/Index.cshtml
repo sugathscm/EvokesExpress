@@ -1,0 +1,42 @@
+@model InvoiceListModel
+@{ ViewBag.Title = "Invoices"; }
+@section Actions {
+    @if (UserLevels.Can((User)ViewBag.CurrentUser, Permission.EditBilling))
+    {
+        @Html.ActionLink("Bill jobs", "Unbilled", new { id = "" }, new { @class = "button" })
+        @Html.ActionLink("Invoice without a job", "New", new { id = "" }, new { @class = "button secondary" })
+    }
+    @Html.ActionLink("Export CSV", "Export", new { id = "", search = Model.Search, state = Model.State, from = Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : null, to = Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : null }, new { @class = "button secondary" })
+}
+<form class="card bar" action="@Url.Action("Index")">
+    <label>Search <input name="Search" value="@Model.Search" placeholder="Number or name"></label>
+    <label>State @Html.DropDownList("State", new SelectList(new[] { "Unpaid", "Overdue", "Paid", "Void" }, Model.State), "All")</label>
+    <label>From <input type="date" name="From" value="@(Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : "")"></label>
+    <label>To <input type="date" name="To" value="@(Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : "")"></label>
+    <button>Show</button>
+</form>
+<div class="card scroll">
+    @if (Model.Rows.Count == 0)
+    {
+        <p>No invoices found.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>Invoice</th><th>Date</th><th>Due</th><th>Customer</th><th class="n">Total</th><th class="n">Unpaid</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var i in Model.Rows)
+                {
+                    <tr>
+                        <td class="nowrap">@Html.ActionLink(i.Number, "Details", new { id = i.Id })<small>@(i.IsTaxInvoice ? "Tax invoice" : "Invoice")</small></td><td class="nowrap">@i.PostedOn.ToString("dd MMM yyyy")</td><td class="nowrap">@i.DueOn.ToString("dd MMM yyyy")</td><td>@i.PartyName</td>
+                        <td class="n nowrap">@i.Currency @i.Total.ToString("N2")</td><td class="n">@(i.IsVoid ? "0.00" : (i.Total - i.Settled).ToString("N2"))</td><td>@Html.Partial("_State", BillingService.State(i))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (Model.IsCut)
+    {
+        <p>Only the latest @Model.Rows.Count are shown. Search, or choose dates.</p>
+    }
+</div>

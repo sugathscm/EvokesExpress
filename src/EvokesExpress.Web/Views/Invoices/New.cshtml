@@ -1,0 +1,27 @@
+@model InvoiceFormModel
+@{ ViewBag.Title = "Invoice without a job"; }
+<p>For other income, and for balances from your old system. Use the "Opening balance" charge for those.</p>
+<form method="post">
+    @Html.AntiForgeryToken()
+    <section class="card grid">
+        <label>Customer or agent @Html.DropDownListFor(m => m.Input.PartyId, Model.Customers, "Choose", new { required = "required" })</label>
+        @Html.Partial("_Heading")
+    </section>
+    <section class="card scroll">
+        <table>
+            <thead><tr><th>Charge</th><th>Description</th><th>Quantity</th><th>Price each</th></tr></thead>
+            <tbody>
+                @for (var i = 0; i < Model.Lines.Count; i++)
+                {
+                    <tr>
+                        <td>@Html.DropDownList("Lines[" + i + "].ChargeCode", new SelectList(Model.Codes, "Value", "Text", Model.Lines[i].ChargeCode), "Choose", new { aria_label = "Charge, line " + (i + 1) })</td>
+                        <td>@Html.TextBoxFor(m => m.Lines[i].Description, new { maxlength = 150, aria_label = "Description, line " + (i + 1) })</td>
+                        <td>@Html.TextBoxFor(m => m.Lines[i].Quantity, new { inputmode = "decimal", placeholder = "1", aria_label = "Quantity, line " + (i + 1) })</td>
+                        <td>@Html.TextBoxFor(m => m.Lines[i].UnitPrice, "{0:0.00}", new { inputmode = "decimal", aria_label = "Price each, line " + (i + 1) })</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p><button>Create invoice</button></p>
+    </section>
+</form>

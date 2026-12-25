@@ -1,0 +1,27 @@
+@model StatementModel
+@{
+    Layout = "~/Views/Shared/_Print.cshtml";
+    ViewBag.Paper = "document";
+    var company = (CompanySettings)ViewBag.Company;
+    ViewBag.Title = "Statement, " + Model.Party.Name;
+    ViewBag.Back = Url.Action("Index", new { partyId = Model.PartyId, from = Model.From.Value.ToString("yyyy-MM-dd"), to = Model.To.Value.ToString("yyyy-MM-dd") });
+}
+<div class="paper">
+    <div class="top">
+        <div><h2>@company.CompanyName</h2><p>@company.Address</p><p>@company.Phone</p></div>
+        <div class="right"><h1>STATEMENT</h1><p>@Model.From.Value.ToString("dd MMM yyyy") to @Model.To.Value.ToString("dd MMM yyyy")</p></div>
+    </div>
+    <p><b>@Model.Party.Name</b></p><p>@Model.Party.Address</p>
+    <table class="lines">
+        <thead><tr><th>Date</th><th>Document</th><th>Details</th><th class="n">Charged</th><th class="n">Paid or credited</th><th class="n">Balance (LKR)</th></tr></thead>
+        <tbody>
+            <tr><td class="nowrap">@Model.From.Value.ToString("dd MMM yyyy")</td><td></td><td>Balance brought forward</td><td></td><td></td><td class="n">@Model.Opening.ToString("N2")</td></tr>
+            @foreach (var r in Model.Rows)
+            {
+                <tr><td class="nowrap">@r.Date.ToString("dd MMM yyyy")</td><td class="nowrap">@r.Document</td><td>@r.Details</td><td class="n">@(r.Charged > 0 ? r.Charged.ToString("N2") : "")</td><td class="n">@(r.Paid > 0 ? r.Paid.ToString("N2") : "")</td><td class="n">@r.Balance.ToString("N2")</td></tr>
+            }
+        </tbody>
+        <tfoot><tr class="sum"><td colspan="5" class="n">Balance due (LKR)</td><td class="n">@Model.Closing.ToString("N2")</td></tr></tfoot>
+    </table>
+    <div class="lines-kept gap">@company.BankDetails</div>
+</div>

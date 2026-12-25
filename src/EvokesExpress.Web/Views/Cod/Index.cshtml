@@ -1,0 +1,114 @@
+@model CodModel
+@{ ViewBag.Title = "Cash on delivery"; }
+<p>This money belongs to your customers. It is never counted as income.</p>
+<section class="card stats">
+    <div><small>Delivered, cash not handed in</small><b>@Model.ToCollect.Sum(j => j.CodAmount).ToString("N2")</b></div>
+    <div><small>Handed in, to pay over</small><b>@Model.ToRemit.Sum(c => c.Amount).ToString("N2")</b></div>
+</section>
+<section class="card scroll">
+    <h2>Record cash handed in</h2>
+    @if (Model.ToCollect.Count == 0)
+    {
+        <p>The cash of every delivered COD job is recorded.</p>
+    }
+    else
+    {
+        using (Html.BeginForm("Collect", "Cod", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <table>
+                <thead><tr><th></th><th>Job</th><th>Customer</th><th>Courier</th><th class="n">LKR</th></tr></thead>
+                <tbody>
+                    @foreach (var j in Model.ToCollect)
+                    {
+                        <tr><td class="check"><input type="checkbox" name="ticked" value="@j.Id" disabled="@(!Model.CanEdit)" aria-label="Cash received for @j.JobNumber"></td><td class="nowrap">@Html.ActionLink(j.JobNumber, "Details", "Jobs", new { id = j.Id }, null)</td><td>@j.Customer.Name</td><td>@(j.Courier == null ? "" : j.Courier.FullName)</td><td class="n">@j.CodAmount.ToString("N2")</td></tr>
+                    }
+                </tbody>
+            </table>
+            if (Model.CanEdit)
+            {
+                <div class="bar"><label>Date <input type="date" name="date" value="@Clock.Now.ToString("yyyy-MM-dd")" required></label><button>Record cash</button></div>
+            }
+        }
+    }
+</section>
+<section class="card scroll">
+    <h2>Pay over to customers</h2>
+    @if (Model.ToRemit.Count == 0)
+    {
+        <p>Nothing is waiting to be paid over.</p>
+    }
+    @foreach (var g in Model.ToRemit.GroupBy(c => c.Party.Name))
+    {
+        <h3>@g.Key, LKR @g.Sum(c => c.Amount).ToString("N2")</h3>
+        using (Html.BeginForm("Remit", "Cod", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="partyId" value="@g.First().PartyId">
+            <table>
+                <thead><tr><th></th><th>Job</th><th>Handed in</th><th class="n">LKR</th></tr></thead>
+                <tbody>
+                    @foreach (var c in g)
+                    {
+                        <tr><td class="check"><input type="checkbox" name="ticked" value="@c.Id" checked disabled="@(!Model.CanEdit)" aria-label="Pay over @c.Job.JobNumber"></td><td class="nowrap">@Html.ActionLink(c.Job.JobNumber, "Details", "Jobs", new { id = c.JobId }, null)</td><td>@c.PostedOn.ToString("dd MMM yyyy")</td><td class="n">@c.Amount.ToString("N2")</td></tr>
+                    }
+                </tbody>
+            </table>
+            if (Model.CanEdit)
+            {
+                <div class="bar">
+                    <label>Date <input type="date" name="date" value="@Clock.Now.ToString("yyyy-MM-dd")" required></label>
+                    <label>Paid from @Html.DropDownList("accountCode", Model.AccountChoices, "Choose", new { required = "required", id = "account" + g.First().PartyId })</label>
+                    <label>Reference <input name="reference" maxlength="60"></label>
+                    <button>Pay over</button>
+                </div>
+            }
+        }
+    }
+</section>
+@if (Model.CanEdit && Model.ToRemit.Count > 0)
+{
+    <details class="card">
+        <summary>Undo cash that was recorded by mistake</summary>
+        @foreach (var c in Model.ToRemit)
+        {
+            using (Html.BeginForm("Undo", "Cod", new { id = c.Id }, FormMethod.Post, new { @class = "bar" }))
+            {
+                @Html.AntiForgeryToken()
+                <label>Reason for @c.Job.JobNumber <input name="reason" maxlength="150" required></label><button class="secondary">Undo</button>
+            }
+        }
+    </details>
+}
+<section class="card scroll">
+    <h2>Paid over</h2>
+    @if (Model.Remittances.Count == 0)
+    {
+        <p>Nothing yet.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>Number</th><th>Date</th><th>Customer</th><th>Reference</th><th class="n">LKR</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.Remittances)
+                {
+                    <tr><td class="nowrap">@r.Number</td><td class="nowrap">@r.PostedOn.ToString("dd MMM yyyy")</td><td>@r.Party.Name</td><td>@r.Reference</td><td class="n">@r.Amount.ToString("N2")</td>
+                        <td>
+                            @if (r.IsVoid) {@Html.Partial("_State", "Void")}
+                            else if (Model.CanEdit)
+                            {
+                                <details><summary>Void</summary>
+                                    @using (Html.BeginForm("Void", "Cod", new { id = r.Id }, FormMethod.Post))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <label>Reason <input name="reason" maxlength="150" required></label><button class="secondary">Void</button>
+                                    }
+                                </details>
+                            }
+                        </td></tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>

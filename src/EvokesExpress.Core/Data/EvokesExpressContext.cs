@@ -47,6 +47,14 @@ namespace EvokesExpress.Core.Data
         public DbSet<Airport> Airports { get; set; }
         public DbSet<Airline> Airlines { get; set; }
         public DbSet<Currency> Currencies { get; set; }
+        public DbSet<Invoice> Invoices { get; set; }
+        public DbSet<InvoiceLine> InvoiceLines { get; set; }
+        public DbSet<CreditNote> CreditNotes { get; set; }
+        public DbSet<CreditNoteLine> CreditNoteLines { get; set; }
+        public DbSet<Payment> Payments { get; set; }
+        public DbSet<PaymentMatch> PaymentMatches { get; set; }
+        public DbSet<CodCollection> CodCollections { get; set; }
+        public DbSet<CodRemittance> CodRemittances { get; set; }
         public DbSet<Account> Accounts { get; set; }
         public DbSet<Journal> Journals { get; set; }
         public DbSet<JournalLine> JournalLines { get; set; }
@@ -68,6 +76,23 @@ namespace EvokesExpress.Core.Data
             AuditEntries.Add(new AuditEntry { HappenedAt = Services.Clock.Now, UserId = userId, Action = action, Detail = detail, IpAddress = IpAddress });
         }
 
+        /// <summary>Saves a document, its journal and its number together, or nothing at all.</summary>
+        public T Together<T>(Func<T> work)
+        {
+            using (var transaction = Database.BeginTransaction())
+            {
+                try
+                {
+                    var result = work();
+                    SaveChanges();
+                    transaction.Commit();
+                    return result;
+                }
+                catch (DbUpdateConcurrencyException) { throw new Services.BusinessException("Someone else just changed one of these records. Open the page again and repeat your change."); }
+                catch (DbUpdateException error) when ((error.GetBaseException() as System.Data.SqlClient.SqlException)?.Number == 2601) { throw new Services.BusinessException("Someone else just did the same. Open the page again and check."); }
+            }
+        }
+
         protected override void OnModelCreating(DbModelBuilder modelBuilder)
         {
             modelBuilder.Entity<User>().ToTable("Users");
@@ -86,6 +111,14 @@ namespace EvokesExpress.Core.Data
             modelBuilder.Entity<Airport>().ToTable("Airports");
             modelBuilder.Entity<Airline>().ToTable("Airlines");
             modelBuilder.Entity<Currency>().ToTable("Currencies");
+            modelBuilder.Entity<Invoice>().ToTable("Invoices");
+            modelBuilder.Entity<InvoiceLine>().ToTable("InvoiceLines");
+            modelBuilder.Entity<CreditNote>().ToTable("CreditNotes");
+            modelBuilder.Entity<CreditNoteLine>().ToTable("CreditNoteLines");
+            modelBuilder.Entity<Payment>().ToTable("Payments");
+            modelBuilder.Entity<PaymentMatch>().ToTable("PaymentMatches");
+            modelBuilder.Entity<CodCollection>().ToTable("CodCollections");
+            modelBuilder.Entity<CodRemittance>().ToTable("CodRemittances");
             modelBuilder.Entity<Account>().ToTable("Accounts");
             modelBuilder.Entity<Journal>().ToTable("Journals");
             modelBuilder.Entity<JournalLine>().ToTable("JournalLines");

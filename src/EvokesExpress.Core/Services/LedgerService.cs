@@ -99,6 +99,13 @@ namespace EvokesExpress.Core.Services
             return reversal;
         }
 
+        /// <summary>Reverses every journal of a document that is being voided, dated today.</summary>
+        public void ReverseDocument(User user, string kind, int documentId, string reason)
+        {
+            var ids = _db.Journals.Where(j => j.Kind == kind && j.DocumentId == documentId && j.ReversesId == null && !_db.Journals.Any(r => r.ReversesId == j.Id)).OrderBy(j => j.Id).Select(j => j.Id).ToList();
+            foreach (var id in ids) { Reverse(user, id, Clock.Now, reason); }
+        }
+
         public Journal PostManual(User user, DateTime date, string details, string reference, IEnumerable<JournalLineInput> input)
         {
             UserLevels.Demand(user, Permission.PostJournals);

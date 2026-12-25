@@ -1,0 +1,27 @@
+@model CreditNote
+@{ ViewBag.Title = Model.Number; }
+@section Actions {
+    @Html.ActionLink("Print", "Print", new { id = Model.Id }, new { @class = "button secondary" })
+}
+<section class="card">
+    <dl>
+        <dt>Invoice</dt><dd>@Html.ActionLink(Model.Invoice.Number, "Details", "Invoices", new { id = Model.InvoiceId }, null), @Model.Invoice.PartyName</dd>
+        <dt>Date</dt><dd>@Model.PostedOn.ToString("dd MMM yyyy")</dd>
+        <dt>Reason</dt><dd>@Model.Reason</dd>
+        <dt>Total</dt><dd>@Model.Invoice.Currency @Model.Total.ToString("N2")<small>Net @Model.Net.ToString("N2"), SSCL @Model.Sscl.ToString("N2"), VAT @Model.Vat.ToString("N2")</small></dd>
+        <dt>Made by</dt><dd>@Model.CreatedBy.FullName</dd>
+        @if (Model.IsVoid)
+        {
+            <dt>Void because</dt><dd>@Model.VoidReason</dd>
+        }
+    </dl>
+</section>
+@if (!Model.IsVoid && UserLevels.Can((User)ViewBag.CurrentUser, Permission.EditBilling))
+{
+    using (Html.BeginForm("Void", "CreditNotes", new { id = Model.Id }, FormMethod.Post, new { @class = "card bar" }))
+    {
+        @Html.AntiForgeryToken()
+        <label>Reason for voiding <input name="reason" maxlength="150" required><small>The invoice becomes unpaid again by this amount.</small></label>
+        <button class="secondary">Void</button>
+    }
+}

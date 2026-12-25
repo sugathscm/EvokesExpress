@@ -1,0 +1,93 @@
+@model InvoiceModel
+@{
+    var i = Model.Invoice;
+    ViewBag.Title = i.Number;
+    var unpaid = i.IsVoid ? 0 : i.Total - i.Settled;
+}
+@section Actions {
+    @if (Model.CanEdit && unpaid > 0)
+    {
+        @Html.ActionLink("Record receipt", "New", "Receipts", new { id = "", partyId = i.PartyId, currency = i.Currency }, new { @class = "button" })
+    }
+    @Html.ActionLink("Print", "Print", new { id = i.Id }, new { @class = "button secondary" })
+}
+<div class="split">
+    <div>
+        <section class="card scroll">
+            <table>
+                <thead><tr><th>Charge</th><th class="n">Net</th><th class="n">SSCL</th><th class="n">VAT</th></tr></thead>
+                <tbody>
+                    @foreach (var l in i.Lines.OrderBy(x => x.Id))
+                    {
+                        <tr>
+                            <td>@l.Description<small>@if (l.Job != null) {@Html.ActionLink(l.Job.JobNumber, "Details", "Jobs", new { id = l.JobId }, null)} @(l.Quantity == 1 ? "" : l.Quantity.ToString("0.###") + " × " + l.UnitPrice.ToString("N2"))</small></td>
+                            <td class="n">@l.Net.ToString("N2")</td><td class="n">@l.Sscl.ToString("N2")</td><td class="n">@l.Vat.ToString("N2")<small>@(l.VatTreatment == "Standard" ? i.VatRate.ToString("0.##") + "%" : ListCatalog.VatTreatments[l.VatTreatment])</small></td>
+                        </tr>
+                    }
+                    <tr class="total"><td>Total @i.Currency @i.Total.ToString("N2")</td><td class="n">@i.Net.ToString("N2")</td><td class="n">@i.Sscl.ToString("N2")</td><td class="n">@i.Vat.ToString("N2")</td></tr>
+                </tbody>
+            </table>
+        </section>
+        @if (Model.CanEdit && unpaid > 0)
+        {
+            <details class="card">
+                <summary>Issue a credit note</summary>
+                @using (Html.BeginForm("Credit", "Invoices", new { id = i.Id }, FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    var n = 0;
+                    <div class="grid">
+                        <label>Date <input type="date" name="date" value="@Clock.Now.ToString("yyyy-MM-dd")" required></label>
+                        <label>Reason <input name="reason" maxlength="150" required></label>
+                    </div>
+                    <table>
+                        <thead><tr><th>Charge</th><th class="n">Left to credit</th><th>Credit before tax</th></tr></thead>
+                        <tbody>
+                            @foreach (var l in i.Lines.OrderBy(x => x.Id).Where(x => Model.Left[x.Id] > 0))
+                            {
+                                <tr><td>@l.Description</td><td class="n">@Model.Left[l.Id].ToString("N2")</td><td><input type="hidden" name="credits[@n].Id" value="@l.Id"><input name="credits[@n].Amount" inputmode="decimal" aria-label="Credit for @l.Description"></td></tr>
+                                n++;
+                            }
+                        </tbody>
+                    </table>
+                    <p>Tax is worked out for you.</p>
+                    <button class="secondary">Issue credit note</button>
+                }
+            </details>
+        }
+@if (Model.CanEdit && i.Settled == 0)
+{
+    using (Html.BeginForm("Void", "Invoices", new { id = i.Id }, FormMethod.Post, new { @class = "card bar" }))
+    {
+        @Html.AntiForgeryToken()
+        <label>Reason for voiding <input name="reason" maxlength="150" required><small>The charges can then be billed again. The number is not used again.</small></label>
+        <button class="secondary">Void</button>
+    }
+}
+    </div>
+    <section class="card">
+        <p>@Html.Partial("_State", BillingService.State(i))</p>
+        <dl>
+            <dt>Unpaid</dt><dd><b>@i.Currency @unpaid.ToString("N2")</b></dd>
+            <dt>Type</dt><dd>@(i.IsTaxInvoice ? "Tax invoice" : "Invoice")</dd>
+            <dt>Customer</dt><dd>@i.PartyName</dd>
+            <dt>Date</dt><dd>@i.PostedOn.ToString("dd MMM yyyy")</dd>
+            <dt>Supply</dt><dd>@i.SuppliedOn.ToString("dd MMM yyyy")</dd>
+            <dt>Due</dt><dd>@i.DueOn.ToString("dd MMM yyyy")</dd>
+            @if (i.Currency != "LKR")
+            {
+                <dt>In rupees</dt><dd>@i.TotalLkr.ToString("N2") at @i.ExchangeRate.ToString("0.######")</dd>
+            }
+            <dt>Made by</dt><dd>@i.CreatedBy.FullName</dd>
+            @if (i.IsVoid)
+            {
+                <dt>Void because</dt><dd>@i.VoidReason</dd>
+            }
+        </dl>
+        @if (Model.SettledBy.Count > 0)
+        {
+            <h2 class="gap">Settled by</h2>
+            <dl>@foreach (var s in Model.SettledBy) {<dt>@Html.ActionLink(s.Text, "Details", s.Controller, new { id = s.Id }, null)</dt><dd>@s.Amount.ToString("N2")<small>@s.Date.ToString("dd MMM yyyy")</small></dd>}</dl>
+        }
+    </section>
+</div>

@@ -12,7 +12,7 @@
     else
     {
         <table>
-            <thead><tr><th>Charge</th><th>Bill to</th><th>VAT</th><th class="n">Amount</th>@if (Model.CanEdit) {<th></th>}</tr></thead>
+            <thead><tr><th>Charge</th><th>Bill to</th><th>VAT</th><th class="n">Amount</th><th></th></tr></thead>
             <tbody>
                 @foreach (var c in Model.Charges)
                 {
@@ -20,16 +20,20 @@
                         <td>@c.Description<small>@c.ChargeCodeId@(c.Quantity == 1 ? "" : ", " + c.Quantity.ToString("0.###") + " × " + c.UnitPrice.ToString("N2"))</small></td>
                         <td>@c.BillTo.Name</td><td>@ListCatalog.VatTreatments[c.VatTreatment]</td>
                         <td class="n nowrap">@c.Currency @c.Amount.ToString("N2")@if (c.Currency != "LKR") {<small>at @c.ExchangeRate.ToString("0.######")</small>}</td>
-                        @if (Model.CanEdit)
-                        {
-                            <td>
-                                @using (Html.BeginForm("RemoveCharge", "Jobs", new { id = Model.JobId, chargeId = c.Id }, FormMethod.Post))
+                        <td>
+                            @if (c.InvoiceId.HasValue)
+                            {
+                                if (Model.CanBill) {@Html.ActionLink(c.Invoice.Number, "Details", "Invoices", new { id = c.InvoiceId }, null)} else {<span>@c.Invoice.Number</span>}
+                            }
+                            else if (Model.CanEdit)
+                            {
+                                using (Html.BeginForm("RemoveCharge", "Jobs", new { id = Model.JobId, chargeId = c.Id }, FormMethod.Post))
                                 {
                                     @Html.AntiForgeryToken()
                                     <button class="secondary" aria-label="Remove @c.Description">Remove</button>
                                 }
-                            </td>
-                        }
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>
@@ -40,7 +44,7 @@
         using (Html.BeginForm("AddFreight", "Jobs", new { id = Model.JobId }, FormMethod.Post))
         {
             @Html.AntiForgeryToken()
-            <p><button class="secondary">@(Model.Charges.Any(c => c.FromRateCard) ? "Update freight from rate card" : "Add freight from rate card")</button></p>
+            <p class="actions"><button class="secondary">@(Model.Charges.Any(c => c.FromRateCard) ? "Update freight from rate card" : "Add freight from rate card")</button>@if (Model.CanBill && Model.Charges.Any(c => c.InvoiceId == null && c.BillToId == Model.CustomerId)) {@Html.ActionLink("Create invoice", "Bill", "Invoices", new { id = Model.CustomerId, jobId = Model.JobId }, new { @class = "button secondary" })}</p>
         }
         <details>
             <summary>Add a charge</summary>

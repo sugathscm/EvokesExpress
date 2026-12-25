@@ -1,0 +1,9 @@
+@model InvoiceFormModel
+<label>Invoice date <input type="date" name="Input.Date" value="@(Model.Input.Date.HasValue ? Model.Input.Date.Value.ToString("yyyy-MM-dd") : "")" required></label>
+<label>Date of supply <input type="date" name="Input.SupplyDate" value="@(Model.Input.SupplyDate.HasValue ? Model.Input.SupplyDate.Value.ToString("yyyy-MM-dd") : "")" required></label>
+<label>Due date <input type="date" name="Input.DueDate" value="@(Model.Input.DueDate.HasValue ? Model.Input.DueDate.Value.ToString("yyyy-MM-dd") : "")"><small>Leave blank to use the customer's credit days.</small></label>
+<label>Currency @Html.DropDownListFor(m => m.Input.Currency, Model.Currencies, "Customer's currency")</label>
+<label>Exchange rate @Html.TextBoxFor(m => m.Input.ExchangeRate, new { inputmode = "decimal" })<small>Leave blank to use the saved rate.</small></label>
+<label>Branch @Html.DropDownListFor(m => m.Input.BranchId, Model.Branches)</label>
+<label>Mode of payment @Html.DropDownListFor(m => m.Input.PaymentMode, new SelectList(BillingService.PaymentModes))</label>
+<label>Notes on the invoice @Html.TextBoxFor(m => m.Input.Notes, new { maxlength = 500 })</label>

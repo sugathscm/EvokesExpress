@@ -269,6 +269,8 @@ namespace EvokesExpress.Web.Models
     public class ChargesModel
     {
         public int JobId { get; set; }
+        public int CustomerId { get; set; }
+        public bool CanBill { get; set; }
         public bool CanEdit { get; set; }
         public IList<JobCharge> Charges { get; set; }
         /// <summary>Set when the rate card now gives another price than the freight on the job.</summary>
@@ -364,5 +366,134 @@ namespace EvokesExpress.Web.Models
         public string Reference { get; set; }
         public List<JournalLineInput> Lines { get; set; }
         public IEnumerable<SelectListItem> Accounts { get; set; }
+    }
+
+    /// <summary>An amount for one row of a table, such as a payment for an invoice.</summary>
+    public class AmountRow
+    {
+        public int Id { get; set; }
+        public decimal? Amount { get; set; }
+    }
+
+    public class DocumentListModel : PeriodModel
+    {
+        public const int MostShown = 300;
+
+        public string Search { get; set; }
+        /// <summary>Unpaid, Overdue, Paid or Void.</summary>
+        public string State { get; set; }
+        public bool IsCut { get; set; }
+    }
+
+    public class InvoiceListModel : DocumentListModel { public IList<Invoice> Rows { get; set; } }
+    public class CreditNoteListModel : DocumentListModel { public IList<CreditNote> Rows { get; set; } }
+    public class PaymentListModel : DocumentListModel
+    {
+        public bool IsReceipt { get; set; }
+        public IList<Payment> Rows { get; set; }
+    }
+
+    public class UnbilledRow
+    {
+        public int PartyId { get; set; }
+        public string Name { get; set; }
+        public int Jobs { get; set; }
+        public DateTime Oldest { get; set; }
+        public decimal AmountLkr { get; set; }
+    }
+
+    /// <summary>The heading of a new invoice, with either ticked charges or typed lines.</summary>
+    public class InvoiceFormModel
+    {
+        public InvoiceFormModel()
+        {
+            Input = new InvoiceInput();
+            Lines = new List<InvoiceLineInput>();
+            Ticked = new List<int>();
+        }
+
+        public InvoiceInput Input { get; set; }
+        public List<InvoiceLineInput> Lines { get; set; }
+        public List<int> Ticked { get; set; }
+        public Customer Party { get; set; }
+        public IList<JobCharge> Charges { get; set; }
+        public IEnumerable<SelectListItem> Customers { get; set; }
+        public IEnumerable<SelectListItem> Codes { get; set; }
+        public IEnumerable<SelectListItem> Currencies { get; set; }
+        public IEnumerable<SelectListItem> Branches { get; set; }
+    }
+
+    public class SettledBy
+    {
+        public string Text { get; set; }
+        public string Controller { get; set; }
+        public int Id { get; set; }
+        public DateTime Date { get; set; }
+        public decimal Amount { get; set; }
+    }
+
+    public class InvoiceModel
+    {
+        public Invoice Invoice { get; set; }
+        public IList<SettledBy> SettledBy { get; set; }
+        /// <summary>What is left to credit, by line.</summary>
+        public IDictionary<int, decimal> Left { get; set; }
+        public bool CanEdit { get; set; }
+    }
+
+    public class PaymentFormModel
+    {
+        public PaymentFormModel()
+        {
+            Input = new PaymentInput();
+            Matches = new List<AmountRow>();
+        }
+
+        public bool IsReceipt { get; set; }
+        public PaymentInput Input { get; set; }
+        public List<AmountRow> Matches { get; set; }
+        /// <summary>Null until a customer and currency are chosen.</summary>
+        public IList<IOpenDocument> Open { get; set; }
+        public Customer Party { get; set; }
+        public IEnumerable<SelectListItem> Parties { get; set; }
+        public IEnumerable<SelectListItem> Currencies { get; set; }
+        public IEnumerable<SelectListItem> AccountChoices { get; set; }
+        public IEnumerable<SelectListItem> Branches { get; set; }
+    }
+
+    public class PaymentModel
+    {
+        public Payment Payment { get; set; }
+        public IList<IOpenDocument> Open { get; set; }
+        public bool CanEdit { get; set; }
+    }
+
+    public class StatementRow
+    {
+        public DateTime Date { get; set; }
+        public string Document { get; set; }
+        public string Details { get; set; }
+        public decimal Charged { get; set; }
+        public decimal Paid { get; set; }
+        public decimal Balance { get; set; }
+    }
+
+    public class StatementModel : PeriodModel
+    {
+        public int? PartyId { get; set; }
+        public Customer Party { get; set; }
+        public decimal Opening { get; set; }
+        public IList<StatementRow> Rows { get; set; }
+        public decimal Closing { get; set; }
+        public IEnumerable<SelectListItem> Customers { get; set; }
+    }
+
+    public class CodModel
+    {
+        public IList<Job> ToCollect { get; set; }
+        public IList<CodCollection> ToRemit { get; set; }
+        public IList<CodRemittance> Remittances { get; set; }
+        public IEnumerable<SelectListItem> AccountChoices { get; set; }
+        public bool CanEdit { get; set; }
     }
 }
