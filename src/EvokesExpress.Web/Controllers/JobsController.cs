@@ -1,8 +1,6 @@
 using System.Collections.Generic;
-using System.Configuration;
 using System.Data.Entity;
 using System.Linq;
-using System.Text;
 using System.Web.Mvc;
 using EvokesExpress.Core.Entities;
 using EvokesExpress.Core.Services;
@@ -57,9 +55,7 @@ namespace EvokesExpress.Web.Controllers
             }));
             Db.Audit(CurrentUser.Id, "job.export", jobs.Count + " jobs");
             Db.SaveChanges();
-            // Excel needs the mark at the start to read Sinhala and Tamil.
-            var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(Csv.Write(rows))).ToArray();
-            return File(bytes, "text/csv", "jobs-" + Clock.Now.ToString("yyyy-MM-dd") + ".csv");
+            return CsvFile(rows, "jobs");
         }
 
         [Needs(Permission.SeeJobs)]
@@ -142,7 +138,7 @@ namespace EvokesExpress.Web.Controllers
             if (!ModelState.IsValid) { return FormView("Create", model, null); }
             try
             {
-                var job = new JobService(Db).Create(CurrentUser, ToInput(model), ConfigurationManager.AppSettings["JobNumberPrefix"]);
+                var job = new JobService(Db).Create(CurrentUser, ToInput(model), Db.Settings.JobNumberPrefix);
                 return RedirectToAction("Details", new { id = job.Id });
             }
             catch (BusinessException error)
@@ -220,7 +216,7 @@ namespace EvokesExpress.Web.Controllers
 
         private ActionResult BulkStatusView(BulkStatusModel model)
         {
-            model.StatusChoices = Db.StatusTypes.AsNoTracking().Where(s => s.Code != "BOOKED" && s.Code != "DELIVERED").OrderBy(s => s.SortOrder).ToList()
+            model.StatusChoices = Db.StatusTypes.AsNoTracking().Where(s => s.IsActive && s.Code != "BOOKED" && s.Code != "DELIVERED").OrderBy(s => s.SortOrder).ToList()
                 .Select(s => new SelectListItem { Value = s.Code, Text = s.Name }).ToList();
             return View("BulkStatus", model);
         }
@@ -276,9 +272,10 @@ namespace EvokesExpress.Web.Controllers
         {
             var jobType = job == null ? null : job.JobType;
             var customerId = job == null ? 0 : job.CustomerId;
+            var serviceCode = job == null ? null : job.ServiceCode;
             if (job != null) { ViewBag.JobNumber = job.JobNumber; }
             AddBlankRows(model.Packages);
-            model.ServiceChoices = Db.ServiceTypes.AsNoTracking().Where(s => jobType == null || s.JobType == jobType).OrderBy(s => s.JobType).ThenBy(s => s.Name).ToList()
+            model.ServiceChoices = Db.ServiceTypes.AsNoTracking().Where(s => (s.IsActive || s.Code == serviceCode) && (jobType == null || s.JobType == jobType)).OrderBy(s => s.JobType).ThenBy(s => s.Name).ToList()
                 .Select(s => new SelectListItem { Value = s.Code, Text = s.Name }).ToList();
             model.CustomerChoices = Db.Customers.AsNoTracking().Where(c => c.IsActive || c.Id == customerId).OrderBy(c => c.Name).Select(c => new { c.Id, c.Name }).ToList()
                 .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.Name }).ToList();
@@ -300,7 +297,7 @@ namespace EvokesExpress.Web.Controllers
                 Events = Db.JobEvents.AsNoTracking().Include(e => e.Status).Include(e => e.User).Where(e => e.JobId == id).OrderByDescending(e => e.Id).ToList(),
                 CanUpdate = job.Status.Kind != "Done" && UserLevels.Can(CurrentUser, Permission.UpdateStatus),
                 CanEdit = job.Status.Kind != "Done" && UserLevels.Can(CurrentUser, Permission.CreateJobs),
-                StatusChoices = Db.StatusTypes.AsNoTracking().Where(s => s.JobTypes.Contains(jobType) && s.Code != "BOOKED").OrderBy(s => s.SortOrder).ToList()
+                StatusChoices = Db.StatusTypes.AsNoTracking().Where(s => s.IsActive && s.JobTypes.Contains(jobType) && s.Code != "BOOKED").OrderBy(s => s.SortOrder).ToList()
                     .Select(s => new SelectListItem { Value = s.Code, Text = s.Name }).ToList()
             });
         }

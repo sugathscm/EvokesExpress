@@ -1,0 +1,48 @@
+@model ListModel
+@{
+    ViewBag.Title = Model.List.Title;
+    var fields = Model.List.Fields.Where(f => !f.FormOnly).ToList();
+}
+@section Actions {
+    @Html.ActionLink("New " + Model.List.Singular, "Edit", new { id = Model.List.Key }, new { @class = "button" })
+    @Html.ActionLink("Export CSV", "Export", new { id = Model.List.Key, search = Model.Search }, new { @class = "button secondary" })
+}
+<form class="card bar" action="@Url.Action("Index", new { id = Model.List.Key })">
+    <label>Search <input name="search" value="@Model.Search"></label>
+    <button>Search</button>
+</form>
+<div class="card scroll">
+    @if (Model.Rows.Count == 0)
+    {
+        <p>Nothing found.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr>@foreach (var f in fields) {<th class="@(f.Kind == FieldKind.Number ? "n" : null)">@f.Label</th>}<th></th></tr></thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        @foreach (var f in fields) {<td class="@(f.Kind == FieldKind.Number ? "n" : null)">@row.Shown[f.Name]</td>}
+                        <td>@Html.ActionLink("Edit", "Edit", new { id = Model.List.Key, key = row.Key }, new { aria_label = "Edit " + row.Shown[fields[0].Name] })</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    <p class="pages">
+        <span>@Model.Total.ToString("N0") in total</span>
+        @if (Model.Page > 1) {@Html.ActionLink("Previous", "Index", new { id = Model.List.Key, search = Model.Search, page = Model.Page - 1 })}
+        @if (Model.HasNext) {@Html.ActionLink("Next", "Index", new { id = Model.List.Key, search = Model.Search, page = Model.Page + 1 })}
+    </p>
+</div>
+<details class="card">
+    <summary>Import from a CSV file</summary>
+    <form method="post" action="@Url.Action("Import", new { id = Model.List.Key })" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <p>Export the list first to get the right columns, then change it in Excel and save it as CSV UTF-8. Matching rows are updated and new ones are added. Nothing is deleted.</p>
+        <label>File <input type="file" name="file" accept=".csv,text/csv" required></label>
+        <button>Import</button>
+    </form>
+</details>

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using System.Web;
 using System.Web.Helpers;
 using System.Web.Mvc;
@@ -22,8 +24,11 @@ namespace EvokesExpress.Web.Controllers
         protected EvokesExpressContext Db { get { return _db; } }
         protected User CurrentUser { get; private set; }
 
+        protected override ITempDataProvider CreateTempDataProvider() { return new NoticeProvider(); }
+
         protected override void OnAuthorization(AuthorizationContext filterContext)
         {
+            _db.IpAddress = Request.UserHostAddress;
             CurrentUser = LoadUser();
             ViewBag.CurrentUser = CurrentUser;
             if (Request.HttpMethod == "POST")
@@ -55,9 +60,10 @@ namespace EvokesExpress.Web.Controllers
             }
         }
 
-        /// <summary>The number beside Jobs in the menu.</summary>
+        /// <summary>The company settings, and the number beside Jobs in the menu.</summary>
         protected override void OnResultExecuting(ResultExecutingContext filterContext)
         {
+            if (filterContext.Result is ViewResult) { ViewBag.Company = _db.Settings; }
             if (filterContext.Result is ViewResult && UserLevels.Can(CurrentUser, Permission.SeeJobs))
             {
                 ViewBag.Problems = new JobService(_db).Search(CurrentUser, new JobFilter { Show = "Problem" }).Count();
@@ -88,9 +94,17 @@ namespace EvokesExpress.Web.Controllers
         {
             Response.StatusCode = statusCode;
             Response.TrySkipIisCustomErrors = true;
+            ViewBag.Company = _db.Settings; // a refusal skips OnResultExecuting
             ViewBag.Title = title;
             ViewBag.Text = text;
             return View("Message");
+        }
+
+        /// <summary>A file that Excel opens. The mark at the start lets it read Sinhala and Tamil.</summary>
+        protected FileResult CsvFile(IEnumerable<object[]> rows, string name)
+        {
+            var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(Csv.Write(rows))).ToArray();
+            return File(bytes, "text/csv", name + "-" + Clock.Now.ToString("yyyy-MM-dd") + ".csv");
         }
 
         protected override void Dispose(bool disposing)

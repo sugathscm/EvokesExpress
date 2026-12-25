@@ -1,0 +1,23 @@
+@model UserEditModel
+@{ ViewBag.Title = "Edit user"; }
+<form method="post" class="card grid">
+    @Html.AntiForgeryToken()
+    <label>Username <input value="@Model.Username" autocomplete="username" disabled></label>
+    <label>Full name @Html.TextBoxFor(m => m.FullName, new { required = "required" })</label>
+    @if (Model.IsSelf)
+    {
+        @Html.HiddenFor(m => m.Role)
+        <label>User level <input value="@UserLevels.Label(Model.Role)" disabled><small>Another administrator can change this.</small></label>
+    }
+    else
+    {
+        <label>User level @Html.DropDownListFor(m => m.Role, Model.RoleChoices, "Choose", new { required = "required" })</label>
+    }
+    <label>Branch @Html.DropDownListFor(m => m.BranchId, Model.BranchChoices, "None")</label>
+    <label>Staff member @Html.DropDownListFor(m => m.StaffId, Model.StaffChoices, "None")</label>
+    @if (!Model.IsSelf)
+    {
+        <label>New first password @Html.PasswordFor(m => m.NewPassword, new { autocomplete = "new-password" })<small>Leave blank to keep their password. They must change a new one at sign-in.</small></label>
+    }
+    <button>Save user</button>
+</form>

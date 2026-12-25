@@ -84,6 +84,37 @@ namespace EvokesExpress.Core.Services
             _db.SaveChanges();
         }
 
+        /// <summary>Changes a user's details. A new first password is optional, and signs them out everywhere.</summary>
+        public void Update(User actor, int userId, string fullName, string role, int? branchId, int? staffId, string newPassword)
+        {
+            UserLevels.Demand(actor, Permission.ManageUsers);
+            var user = _db.Users.Find(userId);
+            if (user == null) { throw new BusinessException("User not found."); }
+            fullName = (fullName ?? "").Trim();
+            if (fullName.Length == 0 || fullName.Length > 120) { throw new BusinessException("Enter the full name."); }
+            if (role == null || !UserLevels.All.Contains(role)) { throw new BusinessException("Choose a user level."); }
+            if (actor.Id == userId && role != user.Role) { throw new BusinessException("You cannot change your own user level."); }
+            if (actor.Id == userId && !string.IsNullOrEmpty(newPassword)) { throw new BusinessException("Use Change password for your own password."); }
+            if (branchId != user.BranchId && branchId.HasValue && !_db.Branches.Any(b => b.Id == branchId && b.IsActive)) { throw new BusinessException("Choose a branch from the list."); }
+            if (staffId != user.StaffId && staffId.HasValue && !_db.StaffMembers.Any(s => s.Id == staffId && s.IsActive)) { throw new BusinessException("Choose a staff member from the list."); }
+            if (!string.IsNullOrEmpty(newPassword)) { CheckStrength(newPassword); }
+
+            var detail = user.Username + (role != user.Role ? ", " + user.Role + " to " + role : "");
+            if (!string.IsNullOrEmpty(newPassword))
+            {
+                user.PasswordHash = PasswordHasher.Hash(newPassword);
+                user.MustChangePassword = true;
+                detail += ", new first password";
+            }
+            if (role != user.Role || !string.IsNullOrEmpty(newPassword)) { user.SecurityStamp = NewStamp(); }
+            user.FullName = fullName;
+            user.Role = role;
+            user.BranchId = branchId;
+            user.StaffId = staffId;
+            _db.Audit(actor.Id, "user.edit", detail);
+            _db.SaveChanges();
+        }
+
         public void SetActive(User actor, int userId, bool active)
         {
             UserLevels.Demand(actor, Permission.ManageUsers);

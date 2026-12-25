@@ -4,12 +4,13 @@
     ViewBag.Title = "Waybill " + Model.JobNumber;
     ViewBag.Paper = "waybill";
     ViewBag.JobId = Model.Id;
+    var company = (CompanySettings)ViewBag.Company;
     var trackUrl = Url.Action("Index", "Track", new { id = "", code = Model.TrackingCode }, Request.Url.Scheme);
 }
 <div class="paper">
     <table class="waybill">
         <tr>
-            <td colspan="2"><h1>@System.Configuration.ConfigurationManager.AppSettings["CompanyName"]</h1></td>
+            <td colspan="2"><h1>@company.CompanyName</h1><p>@company.Address</p><p>@company.Phone</p></td>
             <td colspan="2"><h1>Waybill</h1>@Html.Raw(Barcode.Svg(Model.JobNumber))<p class="code">@Model.JobNumber</p></td>
         </tr>
         <tr>
@@ -46,5 +47,9 @@
             <td colspan="2" class="sign"><small>Received in good order by (name, NIC, signature, date and time)</small></td>
         </tr>
     </table>
+    @if (company.WaybillTerms != null)
+    {
+        <p class="terms">@company.WaybillTerms</p>
+    }
     <p class="track">Track this shipment with code <b>@Model.TrackingCode</b> at @trackUrl</p>
 </div>

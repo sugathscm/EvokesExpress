@@ -40,7 +40,7 @@ namespace EvokesExpress.Tests
         {
             Run("master", "CREATE DATABASE [" + Name + "]");
             Run("master", "ALTER DATABASE [" + Name + "] SET COMPATIBILITY_LEVEL = 150"); // SQL Server 2019
-            Run(Name, File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "database", "001_initial.sql")));
+            foreach (var script in Directory.GetFiles(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "database"), "*.sql").OrderBy(f => f)) { Run(Name, File.ReadAllText(script)); }
             using (var db = new EvokesExpressContext(Connection(Name)))
             {
                 var users = new UserService(db);
@@ -84,7 +84,8 @@ namespace EvokesExpress.Tests
             _db.Users.Take(1).ToList(); _db.LoginAttempts.Take(1).ToList(); _db.Customers.Take(1).ToList();
             _db.Jobs.Take(1).ToList(); _db.JobPackages.Take(1).ToList(); _db.JobEvents.Take(1).ToList(); _db.AuditEntries.Take(1).ToList();
             Assert.AreEqual(6, _db.ServiceTypes.Count());
-            Assert.AreEqual(12, _db.StatusTypes.Count());
+            Assert.AreEqual(20, _db.StatusTypes.Count());
+            foreach (var list in ListCatalog.All) { Assert.IsTrue(new ListService(_db).Rows(_admin, list, null).Count > 0 || list.Key == "staff", list.Key); }
         }
 
         [TestMethod]
@@ -308,6 +309,80 @@ namespace EvokesExpress.Tests
             Assert.AreEqual("ops1", users.SignIn(" OPS1 ", Password, "10.0.0.2").Username);
             for (var i = 0; i < 5; i++) { Refused(() => users.SignIn("acc1", "wrong", "10.0.0.1")); }
             Refused(() => users.SignIn("acc1", Password, "10.0.0.3"));
+        }
+
+        private static System.Collections.Generic.Dictionary<string, string> Values(params string[] pairs)
+        {
+            return Enumerable.Range(0, pairs.Length / 2).ToDictionary(i => pairs[i * 2], i => pairs[i * 2 + 1]);
+        }
+
+        [TestMethod]
+        public void Lists_check_what_is_saved()
+        {
+            var lists = new ListService(_db);
+            var airlines = ListCatalog.Find("airlines");
+            Refused(() => lists.Save(_operations, airlines, null, Values("Code", "ZZ", "Name", "Test")));
+            Refused(() => lists.Save(_admin, airlines, null, Values("Code", "ZZZ", "Name", "Test")));
+            Refused(() => lists.Save(_admin, airlines, null, Values("Code", "ZZ")));
+            lists.Save(_admin, airlines, null, Values("Code", "zz", "Name", "Test", "AwbPrefix", "7"));
+            Refused(() => lists.Save(_admin, airlines, null, Values("Code", "ZZ", "Name", "Again")));
+            lists.Save(_admin, airlines, "ZZ", Values("Code", "YY", "Name", "Renamed", "IsActive", ""));
+            var saved = new EvokesExpressContext(Connection(Name)).Airlines.Single(a => a.Code == "ZZ");
+            Assert.AreEqual("Renamed", saved.Name);
+            Assert.AreEqual("007", saved.AwbPrefix);
+            Assert.IsFalse(saved.IsActive);
+            Refused(() => lists.Save(_admin, ListCatalog.Find("statuses"), "BOOKED", Values("IsActive", "")));
+            Refused(() => lists.Save(_admin, ListCatalog.Find("company"), null, Values("CompanyName", "Second")));
+            Assert.IsTrue(_db.AuditEntries.Any(a => a.Action == "list.edit" && a.Detail.Contains("Renamed")));
+        }
+
+        [TestMethod]
+        public void Lists_import_all_rows_or_none()
+        {
+            var lists = new ListService(_db);
+            var towns = ListCatalog.Find("towns");
+            var before = _db.Towns.Count();
+            Refused(() => lists.Import(_admin, towns, "Town,District,Days to deliver\nGood Town,Kandy,2\nBad Town,Atlantis,2"));
+            Assert.AreEqual(before, _db.Towns.Count());
+            var result = lists.Import(_admin, towns, "Town,District,Postal code,Days to deliver\r\n\"Good Town, East\",kandy,700,2\r\nKandy,Kandy,20000,3\r\n");
+            StringAssert.StartsWith(result, "1 added, 1 already");
+            using (var fresh = new EvokesExpressContext(Connection(Name)))
+            {
+                Assert.AreEqual("00700", fresh.Towns.Single(t => t.Name == "Good Town, East").PostalCode);
+                Assert.AreEqual(3, fresh.Towns.Single(t => t.Name == "Kandy").TransitDays);
+            }
+            var file = Csv.Write(lists.Export(_admin, towns, null));
+            StringAssert.StartsWith(lists.Import(_admin, towns, file), "0 added, " + (before + 1) + " already");
+        }
+
+        [TestMethod]
+        public void Inactive_and_hidden_choices_are_respected()
+        {
+            var lists = new ListService(_db);
+            var jobs = new JobService(_db);
+            lists.Save(_admin, ListCatalog.Find("services"), null, Values("Code", "TEST", "Name", "Test", "JobType", "D", "VolumetricDivisor", "5000", "RoundUpToKg", "1"));
+            var job = jobs.Create(_operations, Input("TEST"), "EX");
+            lists.Save(_admin, ListCatalog.Find("services"), "TEST", Values("IsActive", ""));
+            Refused(() => jobs.Create(_operations, Input("TEST"), "EX"));
+            jobs.Update(_operations, job.Id, Input("TEST"), job.RowVersion);
+            jobs.UpdateStatus(_operations, job.Id, "DAMAGED", "Kandy", null, null);
+            Assert.AreEqual(1, jobs.Track(job.TrackingCode).Events.Count);
+        }
+
+        [TestMethod]
+        public void Administrators_edit_other_users()
+        {
+            var users = new UserService(_db);
+            var user = users.Create(_admin, "edited1", "Edited", "Operations", Password);
+            var stamp = user.SecurityStamp;
+            var branch = _db.Branches.First().Id;
+            users.Update(_admin, user.Id, "Edited Name", "Operations", branch, null, null);
+            Assert.AreEqual(stamp, user.SecurityStamp);
+            users.Update(_admin, user.Id, "Edited Name", "Manager", branch, null, "Another-456");
+            Assert.AreNotEqual(stamp, user.SecurityStamp);
+            Assert.IsTrue(user.MustChangePassword);
+            Refused(() => users.Update(_operations, user.Id, "X", "Operations", null, null, null));
+            Refused(() => users.Update(_admin, _admin.Id, "Admin", "Operations", null, null, null));
         }
     }
 }

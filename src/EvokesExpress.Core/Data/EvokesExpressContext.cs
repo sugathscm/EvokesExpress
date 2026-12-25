@@ -2,6 +2,7 @@ using System;
 using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
 using System.Data.Entity.SqlServer;
+using System.Linq;
 using EvokesExpress.Core.Entities;
 
 namespace EvokesExpress.Core.Data
@@ -39,11 +40,24 @@ namespace EvokesExpress.Core.Data
         public DbSet<JobPackage> JobPackages { get; set; }
         public DbSet<JobEvent> JobEvents { get; set; }
         public DbSet<AuditEntry> AuditEntries { get; set; }
+        public DbSet<CompanySettings> CompanySettings { get; set; }
+        public DbSet<Country> Countries { get; set; }
+        public DbSet<District> Districts { get; set; }
+        public DbSet<Town> Towns { get; set; }
+        public DbSet<Airport> Airports { get; set; }
+        public DbSet<Airline> Airlines { get; set; }
+        public DbSet<Branch> Branches { get; set; }
+        public DbSet<StaffMember> StaffMembers { get; set; }
+
+        /// <summary>The visitor's address, kept with every activity log entry.</summary>
+        public string IpAddress { get; set; }
+
+        public CompanySettings Settings { get { return CompanySettings.AsNoTracking().Single(); } }
 
         public void Audit(int? userId, string action, string detail)
         {
             if (detail != null && detail.Length > 255) { detail = detail.Substring(0, 255); }
-            AuditEntries.Add(new AuditEntry { HappenedAt = Services.Clock.Now, UserId = userId, Action = action, Detail = detail });
+            AuditEntries.Add(new AuditEntry { HappenedAt = Services.Clock.Now, UserId = userId, Action = action, Detail = detail, IpAddress = IpAddress });
         }
 
         protected override void OnModelCreating(DbModelBuilder modelBuilder)
@@ -57,6 +71,14 @@ namespace EvokesExpress.Core.Data
             modelBuilder.Entity<JobPackage>().ToTable("JobPackages");
             modelBuilder.Entity<JobEvent>().ToTable("JobEvents");
             modelBuilder.Entity<AuditEntry>().ToTable("AuditEntries");
+            modelBuilder.Entity<CompanySettings>().ToTable("CompanySettings");
+            modelBuilder.Entity<Country>().ToTable("Countries");
+            modelBuilder.Entity<District>().ToTable("Districts");
+            modelBuilder.Entity<Town>().ToTable("Towns");
+            modelBuilder.Entity<Airport>().ToTable("Airports");
+            modelBuilder.Entity<Airline>().ToTable("Airlines");
+            modelBuilder.Entity<Branch>().ToTable("Branches");
+            modelBuilder.Entity<StaffMember>().ToTable("StaffMembers");
 
             // Without these, EF would silently cut decimals to two places.
             modelBuilder.Properties<decimal>().Configure(p => p.HasPrecision(18, 3));

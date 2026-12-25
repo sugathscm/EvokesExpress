@@ -24,7 +24,8 @@ namespace EvokesExpress.Core.Services
 
     public enum Permission
     {
-        SeeJobs, SeeAllJobs, CreateJobs, UpdateStatus, SeeCustomers, EditCustomers, ManageUsers
+        SeeJobs, SeeAllJobs, CreateJobs, UpdateStatus, SeeCustomers, EditCustomers, ManageUsers,
+        ManageLists, ManageSettings, SeeActivityLog
     }
 
     public static class UserLevels
@@ -35,7 +36,7 @@ namespace EvokesExpress.Core.Services
         private static readonly Dictionary<string, Permission[]> Map = new Dictionary<string, Permission[]>
         {
             { Administrator, (Permission[])Enum.GetValues(typeof(Permission)) },
-            { "Manager", new[] { Permission.SeeJobs, Permission.SeeAllJobs, Permission.CreateJobs, Permission.UpdateStatus, Permission.SeeCustomers, Permission.EditCustomers } },
+            { "Manager", new[] { Permission.SeeJobs, Permission.SeeAllJobs, Permission.CreateJobs, Permission.UpdateStatus, Permission.SeeCustomers, Permission.EditCustomers, Permission.ManageLists } },
             { "Accountant", new[] { Permission.SeeJobs, Permission.SeeAllJobs, Permission.SeeCustomers, Permission.EditCustomers } },
             { "Operations", new[] { Permission.SeeJobs, Permission.SeeAllJobs, Permission.CreateJobs, Permission.UpdateStatus, Permission.SeeCustomers } },
             { "CustomerService", new[] { Permission.SeeJobs, Permission.SeeAllJobs, Permission.CreateJobs, Permission.SeeCustomers } },

@@ -110,7 +110,7 @@ namespace EvokesExpress.Core.Services
         public Job Create(User user, NewJob input, string numberPrefix)
         {
             UserLevels.Demand(user, Permission.CreateJobs);
-            var service = CheckedService(input, null, null);
+            var service = CheckedService(input, null, null, null);
             var weight = WeightCalculator.Calculate(input.Packages, service.VolumetricDivisor, service.RoundUpToKg);
             var now = Clock.Now;
 
@@ -141,7 +141,7 @@ namespace EvokesExpress.Core.Services
             var job = VisibleTo(user).Include(j => j.Status).Include(j => j.Packages).SingleOrDefault(j => j.Id == jobId);
             if (job == null) { throw new BusinessException("Job not found."); }
             if (job.Status.Kind == "Done") { throw new BusinessException("This job is closed."); }
-            var service = CheckedService(input, job.CustomerId, job.CourierId);
+            var service = CheckedService(input, job.ServiceCode, job.CustomerId, job.CourierId);
             if (service.JobType != job.JobType)
             {
                 throw new BusinessException("The job number shows the job type, so choose a service of the same type.");
@@ -178,7 +178,7 @@ namespace EvokesExpress.Core.Services
             if (job == null) { throw new BusinessException("Job not found."); }
             if (job.Status.Kind == "Done") { throw new BusinessException("This job is closed."); }
             var status = _db.StatusTypes.SingleOrDefault(s => s.Code == statusCode);
-            if (status == null || status.Code == "BOOKED" || !status.JobTypes.Contains(job.JobType)) { throw new BusinessException("Choose a status."); }
+            if (status == null || !status.IsActive || status.Code == "BOOKED" || !status.JobTypes.Contains(job.JobType)) { throw new BusinessException("Choose a status."); }
 
             // There is no default location: a guess would be shown to the customer.
             var place = Text(location, "Location", 120);
@@ -206,7 +206,7 @@ namespace EvokesExpress.Core.Services
             if (codes.Count == 0) { throw new BusinessException("Scan or type at least one job."); }
             if (codes.Count > MaxScans) { throw new BusinessException("Update up to " + MaxScans + " codes at a time."); }
             var status = _db.StatusTypes.AsNoTracking().SingleOrDefault(s => s.Code == statusCode);
-            if (status == null || status.Code == "BOOKED") { throw new BusinessException("Choose a status."); }
+            if (status == null || !status.IsActive || status.Code == "BOOKED") { throw new BusinessException("Choose a status."); }
             if (status.Code == "DELIVERED") { throw new BusinessException("Mark deliveries on the job itself, with the receiver's name."); }
             Text(location, "Location", 120);
             if (!string.IsNullOrWhiteSpace(note)) { Text(note, "Note", 255); }
@@ -269,7 +269,7 @@ namespace EvokesExpress.Core.Services
             return new TrackingResult
             {
                 TrackingCode = job.TrackingCode, Origin = job.Origin, Destination = job.Destination, Pieces = job.Pieces, ActualKg = job.ActualKg,
-                Events = _db.JobEvents.AsNoTracking().Where(e => e.JobId == job.Id).OrderByDescending(e => e.Id)
+                Events = _db.JobEvents.AsNoTracking().Where(e => e.JobId == job.Id && e.Status.ShowOnTracking).OrderByDescending(e => e.Id)
                     .Select(e => new TrackingEvent { Text = e.Status.PublicText, HappenedAt = e.HappenedAt, Location = e.Location }).ToList()
             };
         }
@@ -282,11 +282,11 @@ namespace EvokesExpress.Core.Services
             { "Destination", "to" }, { "Contents", "contents" }
         };
 
-        /// <summary>The customer and courier already on a job stay valid after they are switched off.</summary>
-        private ServiceType CheckedService(NewJob input, int? currentCustomerId, int? currentCourierId)
+        /// <summary>The service, customer and courier already on a job stay valid after they are switched off.</summary>
+        private ServiceType CheckedService(NewJob input, string currentService, int? currentCustomerId, int? currentCourierId)
         {
             var service = _db.ServiceTypes.SingleOrDefault(s => s.Code == input.ServiceCode);
-            if (service == null) { throw new BusinessException("Choose a service."); }
+            if (service == null || (!service.IsActive && service.Code != currentService)) { throw new BusinessException("Choose a service."); }
             if (input.CustomerId != currentCustomerId && !_db.Customers.Any(c => c.Id == input.CustomerId && c.IsActive))
             {
                 throw new BusinessException("Choose a customer.");

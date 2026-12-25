@@ -39,6 +39,51 @@ namespace EvokesExpress.Web.Models
         public IEnumerable<SelectListItem> RoleChoices { get; set; }
     }
 
+    public class UserEditModel
+    {
+        public string Username { get; set; }
+        public bool IsSelf { get; set; }
+        [Required, StringLength(120), Display(Name = "Full name")] public string FullName { get; set; }
+        [Required, Display(Name = "User level")] public string Role { get; set; }
+        public int? BranchId { get; set; }
+        public int? StaffId { get; set; }
+        [StringLength(128), Display(Name = "New first password")] public string NewPassword { get; set; }
+        public IEnumerable<SelectListItem> RoleChoices { get; set; }
+        public IEnumerable<SelectListItem> BranchChoices { get; set; }
+        public IEnumerable<SelectListItem> StaffChoices { get; set; }
+    }
+
+    public class ListModel
+    {
+        public ListDefinition List { get; set; }
+        public string Search { get; set; }
+        public int Page { get; set; }
+        public int Total { get; set; }
+        public bool HasNext { get; set; }
+        public IList<ListRow> Rows { get; set; }
+    }
+
+    public class ListEditModel
+    {
+        public ListDefinition List { get; set; }
+        /// <summary>Blank for a new row.</summary>
+        public string Key { get; set; }
+        public IDictionary<string, string> Values { get; set; }
+        public IDictionary<string, IList<SelectListItem>> Choices { get; set; }
+    }
+
+    public class ActivityModel
+    {
+        public string Search { get; set; }
+        public int? UserId { get; set; }
+        public DateTime? From { get; set; }
+        public DateTime? To { get; set; }
+        public int Page { get; set; }
+        public bool HasNext { get; set; }
+        public IEnumerable<SelectListItem> UserChoices { get; set; }
+        public IList<AuditEntry> Entries { get; set; }
+    }
+
     public class CustomerModel
     {
         public int Id { get; set; }

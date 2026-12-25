@@ -65,6 +65,9 @@
     <Compile Include="Infrastructure\SecurityAttributes.cs" />
     <Compile Include="Infrastructure\UrlExtensions.cs" />
     <Compile Include="Models\ViewModels.cs" />
+    <Compile Include="Controllers\ActivityController.cs" />
+    <Compile Include="Controllers\ListsController.cs" />
+    <Compile Include="Infrastructure\NoticeProvider.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
@@ -104,6 +107,10 @@
     <Content Include="Views\Track\Index.cshtml" />
     <Content Include="Views\Users\Create.cshtml" />
     <Content Include="Views\Users\Index.cshtml" />
+    <Content Include="Views\Activity\Index.cshtml" />
+    <Content Include="Views\Lists\Edit.cshtml" />
+    <Content Include="Views\Lists\Index.cshtml" />
+    <Content Include="Views\Users\Edit.cshtml" />
     <None Include="Web.Release.config"><DependentUpon>Web.config</DependentUpon></None>
     <None Include="App_Data\.gitkeep" />
     <None Include="appSettings.example.config" />

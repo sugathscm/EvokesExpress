@@ -1,0 +1,38 @@
+@model ActivityModel
+@{ ViewBag.Title = "Activity log"; }
+@helper PageLink(int page, string text)
+{
+    @Html.ActionLink(text, "Index", new { search = Model.Search, userId = Model.UserId, from = Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : null, to = Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : null, page })
+}
+<form class="card bar" action="@Url.Action("Index")">
+    <label>Search @Html.TextBoxFor(m => m.Search, new { placeholder = "Action, detail or address" })</label>
+    <label>User @Html.DropDownListFor(m => m.UserId, Model.UserChoices, "All")</label>
+    <label>From @Html.TextBoxFor(m => m.From, "{0:yyyy-MM-dd}", new { type = "date" })</label>
+    <label>To @Html.TextBoxFor(m => m.To, "{0:yyyy-MM-dd}", new { type = "date" })</label>
+    <button>Search</button>
+</form>
+<div class="card scroll">
+    @if (Model.Entries.Count == 0)
+    {
+        <p>Nothing found.</p>
+    }
+    else
+    {
+        <table>
+            <thead><tr><th>When</th><th>User</th><th>Action</th><th>Detail</th><th>Address</th></tr></thead>
+            <tbody>
+                @foreach (var e in Model.Entries)
+                {
+                    <tr><td class="nowrap">@e.HappenedAt.ToString("dd MMM yyyy, HH:mm")</td><td>@(e.User == null ? "" : e.User.Username)</td><td>@e.Action</td><td>@e.Detail</td><td>@e.IpAddress</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (Model.Page > 1 || Model.HasNext)
+    {
+        <p class="pages">
+            @if (Model.Page > 1) {@PageLink(Model.Page - 1, "Newer")}
+            @if (Model.HasNext) {@PageLink(Model.Page + 1, "Older")}
+        </p>
+    }
+</div>

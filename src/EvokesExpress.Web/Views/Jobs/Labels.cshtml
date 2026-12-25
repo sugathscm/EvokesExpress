@@ -5,7 +5,7 @@
     ViewBag.Title = "Labels " + job.JobNumber;
     ViewBag.Paper = "label";
     ViewBag.JobId = job.Id;
-    var company = System.Configuration.ConfigurationManager.AppSettings["CompanyName"];
+    var company = ViewBag.Company.CompanyName;
 }
 @for (var i = 0; i < Model.Boxes.Count; i++)
 {

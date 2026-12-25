@@ -70,7 +70,7 @@ label small{margin-top:4px}td input{min-width:80px;margin:0}.check input{display
 button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 16px;border:1px solid var(--ink);border-radius:9px;font:inherit;font-size:14px;font-weight:580;color:var(--bg);background:var(--ink);cursor:pointer}
 main button:hover,.button:hover{box-shadow:0 0 0 2px var(--accent)}
 .secondary{color:var(--ink);background:var(--surface);border-color:var(--line-strong)}td .secondary{min-height:36px;padding:5px 12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px}.grid h2{grid-column:1/-1}.grid button{justify-self:start}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px}.grid h2{grid-column:1/-1}.grid button{justify-self:start;grid-column:1/-1}.wide{grid-column:1/-1}input:disabled,select:disabled{color:var(--muted);background:var(--surface-2)}.card summary{font-weight:600;cursor:pointer}
 .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.bar label{flex:1 1 135px;margin:0}.bar label:first-child{flex-grow:2}
 
 /* Tables, tags and lists */
@@ -79,7 +79,7 @@ th{font-size:13px;font-weight:600;color:var(--muted);background:var(--surface-2)
 tbody tr+tr td{border-top:1px solid var(--line)}tbody tr:hover td{background:var(--bg)}.n{text-align:right}.nowrap,.tag{white-space:nowrap}
 .tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;color:var(--info);background:var(--info-bg)}
 .exception,.error{color:var(--danger);background:var(--danger-bg)}.done{color:var(--ok);background:var(--ok-bg)}
-.error{margin-bottom:16px;padding:12px 16px;border-radius:10px}.error ul{list-style:none;margin:0;padding:0}.error span:empty,.validation-summary-valid{display:none}
+.error{margin-bottom:16px;padding:12px 16px;border-radius:10px}.notice{margin:0 0 16px;padding:12px 16px;border-radius:10px;color:var(--ok);background:var(--ok-bg)}.error ul{list-style:none;margin:0;padding:0}.error span:empty,.validation-summary-valid{display:none}
 .pages{display:flex;gap:18px;margin:16px 0 0}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px}.stats b{font-size:21px;font-weight:650;letter-spacing:-.03em}
 dl{display:grid;grid-template-columns:130px 1fr;gap:10px 16px;margin:0}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
