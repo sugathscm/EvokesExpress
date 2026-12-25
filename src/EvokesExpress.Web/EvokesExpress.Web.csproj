@@ -56,7 +56,6 @@
     <Compile Include="App_Start\RouteConfig.cs" />
     <Compile Include="Controllers\AccountController.cs" />
     <Compile Include="Controllers\BaseController.cs" />
-    <Compile Include="Controllers\CustomersController.cs" />
     <Compile Include="Controllers\JobsController.cs" />
     <Compile Include="Controllers\OverviewController.cs" />
     <Compile Include="Controllers\TrackController.cs" />
@@ -69,6 +68,7 @@
     <Compile Include="Controllers\ListsController.cs" />
     <Compile Include="Infrastructure\NoticeProvider.cs" />
     <Compile Include="Infrastructure\PropertyCopy.cs" />
+    <Compile Include="Controllers\RateCardsController.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
@@ -90,8 +90,6 @@
     <Content Include="Views\Account\Login.cshtml" />
     <Content Include="Views\Account\Password.cshtml" />
     <Content Include="Views\Account\Setup.cshtml" />
-    <Content Include="Views\Customers\Edit.cshtml" />
-    <Content Include="Views\Customers\Index.cshtml" />
     <Content Include="Views\Jobs\BulkStatus.cshtml" />
     <Content Include="Views\Jobs\Converter.cshtml" />
     <Content Include="Views\Jobs\Create.cshtml" />
@@ -113,6 +111,10 @@
     <Content Include="Views\Lists\Index.cshtml" />
     <Content Include="Views\Users\Edit.cshtml" />
     <Content Include="Views\Jobs\ChooseType.cshtml" />
+    <Content Include="Views\RateCards\Index.cshtml" />
+    <Content Include="Views\RateCards\Edit.cshtml" />
+    <Content Include="Views\RateCards\Quote.cshtml" />
+    <Content Include="Views\Jobs\_Charges.cshtml" />
     <None Include="Web.Release.config"><DependentUpon>Web.config</DependentUpon></None>
     <None Include="App_Data\.gitkeep" />
     <None Include="appSettings.example.config" />

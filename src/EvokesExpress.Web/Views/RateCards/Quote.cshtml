@@ -1,0 +1,31 @@
+@model QuoteModel
+@{ ViewBag.Title = "Rate quote"; }
+<p>Price a shipment from your rate cards without booking it.</p>
+<form class="card grid" action="@Url.Action("Quote")">
+    <label>Service @Html.DropDownListFor(m => m.ServiceCode, Model.Services, "Choose", new { required = "required" })</label>
+    <label>Customer @Html.DropDownListFor(m => m.CustomerId, Model.Customers, "Default price")</label>
+    <label>Overseas country @Html.DropDownListFor(m => m.Country, Model.Countries, "None")<small>For international services.</small></label>
+    <label>Delivery town @Html.TextBoxFor(m => m.Town, new { list = "towns", autocomplete = "off" })<small>For domestic services.</small></label>
+    <label>Packages @Html.TextBoxFor(m => m.Quantity, new { inputmode = "numeric", placeholder = "1" })</label>
+    <label>Weight each kg @Html.TextBoxFor(m => m.WeightKg, new { inputmode = "decimal", required = "required" })</label>
+    <label>Length cm @Html.TextBoxFor(m => m.LengthCm, new { inputmode = "decimal", required = "required" })</label>
+    <label>Width cm @Html.TextBoxFor(m => m.WidthCm, new { inputmode = "decimal", required = "required" })</label>
+    <label>Height cm @Html.TextBoxFor(m => m.HeightCm, new { inputmode = "decimal", required = "required" })</label>
+    <button>Show price</button>
+</form>
+<datalist id="towns">@foreach (var t in Model.Towns) {<option value="@t"></option>}</datalist>
+@if (Model.Result != null)
+{
+    var q = Model.Result;
+    <section class="card medium" role="status">
+        <h2>@q.Card.Currency @q.Total.ToString("N2") before tax</h2>
+        <dl>
+            <dt>Chargeable weight</dt><dd>@q.ChargeableKg.ToString("0.###") kg</dd>
+            <dt>Volumetric weight</dt><dd>@Model.Weight.VolumetricKg.ToString("0.###") kg</dd>
+            <dt>Zone</dt><dd>@q.Zone</dd>
+            <dt>Freight</dt><dd>@q.Freight.ToString("N2")</dd>
+            <dt>Fuel surcharge</dt><dd>@q.Fuel.ToString("N2") (@q.Card.FuelPercent.ToString("0.##")%)</dd>
+            <dt>Rate card</dt><dd>@q.Card.Name</dd>
+        </dl>
+    </section>
+}

@@ -43,6 +43,7 @@ namespace EvokesExpress.Core.Services
         public string AirlineCode { get; set; }
         public string FlightNumber { get; set; }
         public DateTime? FlightDate { get; set; }
+        public int? AgentId { get; set; }
         public string AgentReference { get; set; }
         public string CusDecNumber { get; set; }
         public string HsCode { get; set; }
@@ -162,7 +163,7 @@ namespace EvokesExpress.Core.Services
 
             using (var transaction = _db.Database.BeginTransaction())
             {
-                job.JobNumber = NextNumber(numberPrefix + service.JobType + now.ToString("yyMM"));
+                job.JobNumber = Numbers.Next(_db, numberPrefix + service.JobType + now.ToString("yyMM"), 5);
                 _db.Jobs.Add(job);
                 _db.Audit(user.Id, "job.create", job.JobNumber);
                 _db.SaveChanges();
@@ -335,7 +336,7 @@ namespace EvokesExpress.Core.Services
             { "Destination", "to" }, { "Contents", "contents" }, { "JobDate", "date" }, { "BranchId", "branch" }, { "CustomerReference", "customer reference" }, { "PaymentType", "payment" },
             { "ShipperPhone", "shipper phone" }, { "ShipperAddress", "shipper address" }, { "ShipperCountry", "shipper country" }, { "ConsigneeCountry", "consignee country" },
             { "ConsigneePostalCode", "consignee postal code" }, { "OriginAirport", "origin airport" }, { "DestinationAirport", "destination airport" }, { "MasterAwb", "master AWB" },
-            { "AirlineCode", "airline" }, { "FlightNumber", "flight number" }, { "FlightDate", "flight date" }, { "AgentReference", "agent AWB" }, { "CusDecNumber", "CusDec number" },
+            { "AirlineCode", "airline" }, { "FlightNumber", "flight number" }, { "FlightDate", "flight date" }, { "AgentId", "agent" }, { "AgentReference", "agent AWB" }, { "CusDecNumber", "CusDec number" },
             { "HsCode", "HS code" }, { "Incoterm", "incoterm" }, { "ContentsType", "contents type" }, { "DeclaredValue", "declared value" }, { "DeclaredCurrency", "declared currency" }, { "Remarks", "remarks" }
         };
 
@@ -344,7 +345,7 @@ namespace EvokesExpress.Core.Services
         {
             var service = _db.ServiceTypes.SingleOrDefault(s => s.Code == input.ServiceCode);
             if (service == null || (!service.IsActive && service.Code != currentService)) { throw new BusinessException("Choose a service."); }
-            if (input.CustomerId != currentCustomerId && !_db.Customers.Any(c => c.Id == input.CustomerId && c.IsActive))
+            if (input.CustomerId != currentCustomerId && !_db.Customers.Any(c => c.Id == input.CustomerId && c.IsActive && (c.IsCustomer || c.IsAgent)))
             {
                 throw new BusinessException("Choose a customer.");
             }
@@ -404,6 +405,8 @@ namespace EvokesExpress.Core.Services
             job.AirlineCode = flies ? Airline(input.AirlineCode, job.MasterAwb) : null;
             job.FlightNumber = flies ? Upper(Optional(input.FlightNumber, "Flight number", 10)) : null;
             job.FlightDate = flies ? input.FlightDate : null;
+            if (flies && input.AgentId.HasValue && input.AgentId != job.AgentId && !_db.Customers.Any(c => c.Id == input.AgentId && c.IsActive && c.IsAgent)) { throw new BusinessException("Choose an agent from the list."); }
+            job.AgentId = flies ? input.AgentId : null;
             job.AgentReference = flies ? Upper(Optional(input.AgentReference, "Agent AWB", 40)) : null;
             job.CusDecNumber = flies ? Optional(input.CusDecNumber, "CusDec number", 40) : null;
             job.HsCode = flies ? Optional(input.HsCode, "HS code", 12) : null;
@@ -481,18 +484,6 @@ namespace EvokesExpress.Core.Services
         }
 
         private static string Money(decimal amount) { return amount.ToString("0.00", CultureInfo.InvariantCulture); }
-
-        /// <summary>The lock is held until the transaction ends, so two bookings cannot share a number.</summary>
-        private string NextNumber(string series)
-        {
-            const string sql = @"MERGE dbo.NumberSeries WITH (HOLDLOCK) AS target
-USING (SELECT @p0 AS Name) AS source ON target.Name = source.Name
-WHEN MATCHED THEN UPDATE SET LastNumber = target.LastNumber + 1
-WHEN NOT MATCHED THEN INSERT (Name, LastNumber) VALUES (source.Name, 1)
-OUTPUT inserted.LastNumber;";
-            var number = _db.Database.SqlQuery<int>(sql, series).ToList().Single();
-            return series + number.ToString("D5");
-        }
 
         private static string NewTrackingCode()
         {

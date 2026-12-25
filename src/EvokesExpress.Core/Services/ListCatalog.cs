@@ -25,6 +25,8 @@ namespace EvokesExpress.Core.Services
         public decimal Min { get; set; }
         public decimal Max { get; set; }
         public int Decimals { get; set; }
+        /// <summary>Only people with this permission see or change the field.</summary>
+        public Permission? Permission { get; set; }
         /// <summary>Can be set only on a new row.</summary>
         public bool Fixed { get; set; }
         /// <summary>Left out of the table, but still on the form and in the file.</summary>
@@ -40,7 +42,16 @@ namespace EvokesExpress.Core.Services
         public string Singular { get; set; }
         public string Group { get; set; }
         public Type Type { get; set; }
+        /// <summary>Who may change the list.</summary>
         public Permission Permission { get; set; }
+        /// <summary>Who may see it. The same people unless set.</summary>
+        public Permission? SeePermission { get; set; }
+        /// <summary>Which rows of the table belong to this list, when several lists share one.</summary>
+        public Func<object, bool> Belongs { get; set; }
+        /// <summary>Sets the starting values of a new row.</summary>
+        public Action<object> Prepare { get; set; }
+        /// <summary>When the code is left blank on a new row, it is numbered in this series.</summary>
+        public string NumberSeries { get; set; }
         public string KeyName { get; set; }
         /// <summary>The fields that identify a row in an imported file.</summary>
         public string[] MatchOn { get; set; }
@@ -50,6 +61,9 @@ namespace EvokesExpress.Core.Services
         /// <summary>Extra rule for a whole row. Returns a message, or null when the row is fine.</summary>
         public Func<object, string> Check { get; set; }
         public ListField[] Fields { get; set; }
+
+        public IList<ListField> FieldsFor(User user) { return Fields.Where(f => f.Permission == null || UserLevels.Can(user, f.Permission.Value)).ToList(); }
+        public bool VisibleTo(User user) { return UserLevels.Can(user, SeePermission ?? Permission) || UserLevels.Can(user, Permission); }
     }
 
     /// <summary>Every simple list in the system. A new list needs an entry here, a class and a table.</summary>
@@ -58,8 +72,13 @@ namespace EvokesExpress.Core.Services
         private static readonly string[] Continents = { "Africa", "Antarctica", "Asia", "Europe", "North America", "Oceania", "South America" };
         private static readonly string[] Months = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };
 
+        public static readonly IDictionary<string, string> VatTreatments = new Dictionary<string, string> { { "Standard", "Standard VAT" }, { "Zero", "Zero-rated" }, { "Exempt", "Exempt" }, { "Outside", "Outside VAT" } };
+
         public static readonly IList<ListDefinition> All = new List<ListDefinition>
         {
+            Party("customers", "Customers", "customer", "C", c => c.IsCustomer, c => c.IsCustomer = true),
+            Party("agents", "Agents", "agent", "A", c => c.IsAgent, c => c.IsAgent = true),
+            Party("suppliers", "Suppliers", "supplier", "S", c => c.IsSupplier, c => c.IsSupplier = true),
             new ListDefinition
             {
                 Key = "towns", Title = "Towns", Singular = "town", Group = "Databases", Type = typeof(Town), KeyName = "Id", MatchOn = new[] { "Name", "DistrictId" },
@@ -135,6 +154,15 @@ namespace EvokesExpress.Core.Services
             },
             new ListDefinition
             {
+                Key = "charges", Title = "Charge codes", Singular = "charge code", Group = "Setup", Type = typeof(ChargeCode), KeyName = "Code", MatchOn = new[] { "Code" },
+                Fields = new[]
+                {
+                    Code("Code", "Code", "[A-Z0-9-]{2,10}", "Use 2 to 10 letters, digits or dashes for the code."), Text("Name", "Charge", 80, true),
+                    Hint(Choice("VatTreatment", "VAT", db => VatTreatments.ToList()), "New charges only. Ask your tax adviser when you are not sure."), YesNo("AddSscl", "Add SSCL"), Active()
+                }
+            },
+            new ListDefinition
+            {
                 Key = "currencies", Title = "Currencies", Singular = "currency", Group = "Setup", Type = typeof(Currency), KeyName = "Code", MatchOn = new[] { "Code" },
                 Check = row => ((Currency)row).Code != "LKR" || (((Currency)row).RateToLkr == 1 && ((Currency)row).IsActive) ? null : "The rupee must stay active, with a rate of 1.",
                 Fields = new[]
@@ -174,6 +202,52 @@ namespace EvokesExpress.Core.Services
                 list.CanAdd = !list.Single;
                 if (list.Permission == default(Permission)) { list.Permission = Permission.ManageLists; }
             }
+        }
+
+        private static ListDefinition Party(string key, string title, string singular, string series, Func<Customer, bool> belongs, Action<Customer> prepare)
+        {
+            return new ListDefinition
+            {
+                Key = key, Title = title, Singular = singular, Group = "Client services", Type = typeof(Customer), KeyName = "Id", MatchOn = new[] { "Code" }, NumberSeries = series,
+                Permission = Permission.EditCustomers, SeePermission = Permission.SeeCustomers, Belongs = row => belongs((Customer)row),
+                Prepare = row =>
+                {
+                    var c = (Customer)row;
+                    c.CreatedAt = Clock.Now;
+                    c.CountryCode = "LK";
+                    c.BillingCurrency = "LKR";
+                    c.BillingModel = "Credit";
+                    c.CreditDays = 30;
+                    c.IsCustomer = c.IsAgent = c.IsSupplier = false;
+                    prepare(c);
+                },
+                Check = row => ((Customer)row).IsCustomer || ((Customer)row).IsAgent || ((Customer)row).IsSupplier ? null : "Tick at least one of Customer, Agent and Supplier.",
+                Fields = new[]
+                {
+                    Text("Name", "Name", 150, true), Hint(NotRequired(Code("Code", "Code", "[A-Z0-9-]{1,12}", "Use up to 12 letters, digits or dashes for the code.")), "Leave blank to number it automatically."),
+                    Text("ContactPerson", "Contact person", 120, false), Text("Phone", "Phone", 40, false), FormOnly(Text("Mobile", "Mobile", 40, false)), Email(), FormOnly(Text("Address", "Address", 255, false)),
+                    Text("City", "City", 80, false), FormOnly(Text("PostalCode", "Postal code", 20, false)), FormOnly(Choice("CountryCode", "Country", Countries)),
+                    FormOnly(Digits("VatTin", "VAT TIN", 9)), FormOnly(Text("RegistrationNumber", "Business registration or NIC", 40, false)),
+                    FormOnly(Choice("BillingCurrency", "Billing currency", db => db.Currencies.AsNoTracking().OrderBy(c => c.Code).ToList().Select(c => Pair(c.Code, c.Code)).ToList())),
+                    FormOnly(Choice("BillingModel", "Billing", db => new[] { Pair("Credit", "Credit account"), Pair("Cash", "Cash") })),
+                    FormOnly(Hint(Number("CreditLimit", "Credit limit (LKR)", 0, 99999999999m, 2), "0 means no limit.")), FormOnly(Number("CreditDays", "Credit days", 0, 365, 0)),
+                    FormOnly(Text("Network", "Agent network", 80, false)), FormOnly(NotRequired(Choice("MainAirport", "Main airport", db => db.Airports.AsNoTracking().OrderBy(a => a.Code).ToList().Select(a => Pair(a.Code, a.Code + ", " + a.City)).ToList()))),
+                    Bank(), Long("Notes", "Notes", 500),
+                    FormOnly(YesNo("IsCustomer", "Customer")), FormOnly(YesNo("IsAgent", "Agent")), FormOnly(YesNo("IsSupplier", "Supplier")), Active()
+                }
+            };
+        }
+
+        private static ListField Email()
+        {
+            return new ListField { Name = "Email", Label = "Email", MaxLength = 150, Pattern = @"[^@\s]+@[^@\s]+\.[^@\s]+", PatternError = "Enter an email address, such as name@example.com." };
+        }
+
+        private static ListField Bank()
+        {
+            var field = Long("BankDetails", "Bank details", 500);
+            field.Permission = Permission.EditBankDetails;
+            return field;
         }
 
         public static ListDefinition Find(string key) { return All.SingleOrDefault(l => l.Key == key); }

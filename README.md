@@ -24,6 +24,8 @@ Courier and air-cargo management for Sri Lanka.
 - Separate booking forms for outbound, inbound and domestic jobs, with flight, customs and declared value details
 - Lists of countries, districts, towns, airports, airlines, staff, services, statuses and branches, with CSV import and export
 - Company settings and an activity log
+- Customers, overseas agents and suppliers, with credit terms; only administrators and accountants see bank details
+- Charge codes, rate cards by zone and weight, special prices for a customer, rate quotes, and the charges on a job
 - Public tracking by random code, with no personal details
 
 See [the roadmap](docs/ROADMAP.md) for the rest.

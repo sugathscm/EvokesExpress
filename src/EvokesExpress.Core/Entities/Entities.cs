@@ -30,6 +30,7 @@ namespace EvokesExpress.Core.Entities
         public DateTime AttemptedAtUtc { get; set; }
     }
 
+    /// <summary>A customer, an overseas agent or a supplier. One company can be all three.</summary>
     public class Customer
     {
         public int Id { get; set; }
@@ -40,6 +41,26 @@ namespace EvokesExpress.Core.Entities
         public string VatTin { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }
+        public string Code { get; set; }
+        public string ContactPerson { get; set; }
+        public string Mobile { get; set; }
+        public string City { get; set; }
+        public string PostalCode { get; set; }
+        public string CountryCode { get; set; }
+        public string RegistrationNumber { get; set; }
+        public string BillingCurrency { get; set; }
+        /// <summary>Credit or Cash.</summary>
+        public string BillingModel { get; set; }
+        /// <summary>In rupees. Zero means there is no limit.</summary>
+        public decimal CreditLimit { get; set; }
+        public int CreditDays { get; set; }
+        public string Network { get; set; }
+        public string MainAirport { get; set; }
+        public string BankDetails { get; set; }
+        public string Notes { get; set; }
+        public bool IsCustomer { get; set; }
+        public bool IsAgent { get; set; }
+        public bool IsSupplier { get; set; }
         [Timestamp] public byte[] RowVersion { get; set; }
     }
 
@@ -113,6 +134,8 @@ namespace EvokesExpress.Core.Entities
         public string AirlineCode { get; set; }
         public string FlightNumber { get; set; }
         public DateTime? FlightDate { get; set; }
+        public int? AgentId { get; set; }
+        public virtual Customer Agent { get; set; }
         /// <summary>The overseas agent's own air waybill or tracking number.</summary>
         public string AgentReference { get; set; }
         public string CusDecNumber { get; set; }

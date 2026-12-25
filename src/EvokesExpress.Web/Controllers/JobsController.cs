@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
@@ -197,6 +198,58 @@ namespace EvokesExpress.Web.Controllers
             return RedirectToAction("Details", new { id });
         }
 
+        [HttpPost, Needs(Permission.EditCharges)]
+        public ActionResult AddCharge(int id, ChargeInput input)
+        {
+            return ChangeCharges(id, s => s.Add(CurrentUser, id, input));
+        }
+
+        [HttpPost, Needs(Permission.EditCharges)]
+        public ActionResult AddFreight(int id)
+        {
+            return ChangeCharges(id, s => s.AddFreight(CurrentUser, id));
+        }
+
+        [HttpPost, Needs(Permission.EditCharges)]
+        public ActionResult RemoveCharge(int id, int chargeId)
+        {
+            return ChangeCharges(id, s => s.Remove(CurrentUser, id, chargeId));
+        }
+
+        private ActionResult ChangeCharges(int id, Action<ChargeService> change)
+        {
+            if (!ModelState.IsValid) { return Message(400, "Not saved", "Enter the quantity, price and exchange rate as numbers."); }
+            try { change(new ChargeService(Db)); }
+            catch (BusinessException error) { return Message(400, "Not saved", error.Message); }
+            return RedirectToAction("Details", new { id });
+        }
+
+        /// <summary>Null for people who may not see prices.</summary>
+        private ChargesModel Charges(Job job)
+        {
+            if (!UserLevels.Can(CurrentUser, Permission.SeePrices)) { return null; }
+            var service = new ChargeService(Db);
+            var model = new ChargesModel { JobId = job.Id, Charges = service.For(CurrentUser, job.Id), CanEdit = job.StatusCode != "CANCELLED" && UserLevels.Can(CurrentUser, Permission.EditCharges) };
+            var freight = model.Charges.Where(c => c.FromRateCard).ToList();
+            if (freight.Count > 0)
+            {
+                try
+                {
+                    var quote = service.Quote(CurrentUser, job);
+                    if (quote.Total != freight.Sum(c => c.Amount) || quote.Card.Currency != freight[0].Currency)
+                    {
+                        model.Warning = "The rate card now gives " + quote.Card.Currency + " " + quote.Total.ToString("N2") + " for this job. Update the freight if the job changed after it was priced.";
+                    }
+                }
+                catch (BusinessException) { } // the card was switched off later, and the saved charge still stands
+            }
+            if (!model.CanEdit) { return model; }
+            model.Codes = Db.ChargeCodes.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.Name).ToList().Select(c => new SelectListItem { Value = c.Code, Text = c.Name }).ToList();
+            model.BillTo = Payers(job.CustomerId).Select(c => new SelectListItem { Value = c.Value, Text = c.Text, Selected = c.Value == job.CustomerId.ToString() }).ToList();
+            model.Currencies = Db.Currencies.AsNoTracking().Where(c => c.IsActive && c.RateToLkr != null).OrderBy(c => c.Code != "LKR").ThenBy(c => c.Code).ToList().Select(c => new SelectListItem { Value = c.Code, Text = c.Code }).ToList();
+            return model;
+        }
+
         private static JobFilter Filter(JobListModel model)
         {
             return new JobFilter { Text = model.Search, StatusCode = model.Status, CourierId = model.Courier, From = model.From, To = model.To, Show = model.Show, JobType = model.Type };
@@ -291,8 +344,8 @@ namespace EvokesExpress.Web.Controllers
             {
                 Services = Db.ServiceTypes.AsNoTracking().Where(s => (s.IsActive || s.Code == serviceCode) && s.JobType == type).OrderBy(s => s.Name).ToList()
                     .Select(s => new SelectListItem { Value = s.Code, Text = s.Name }).ToList(),
-                Customers = Db.Customers.AsNoTracking().Where(c => c.IsActive || c.Id == customerId).OrderBy(c => c.Name).Select(c => new { c.Id, c.Name }).ToList()
-                    .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.Name }).ToList(),
+                Customers = Payers(customerId),
+                Agents = type == "D" ? null : Db.Customers.AsNoTracking().Where(c => c.IsAgent && c.IsActive).OrderBy(c => c.Name).ToList().Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.Name + " (" + c.Code + ")" }).ToList(),
                 Couriers = Couriers(job == null ? null : job.CourierId),
                 Branches = Db.Branches.AsNoTracking().Where(b => b.IsActive || b.Id == branchId).OrderBy(b => b.Id).ToList()
                     .Select(b => new SelectListItem { Value = b.Id.ToString(), Text = b.Name }).ToList(),
@@ -309,13 +362,14 @@ namespace EvokesExpress.Web.Controllers
         private ActionResult DetailsView(int id, StatusUpdateModel update)
         {
             var job = new JobService(Db).VisibleTo(CurrentUser).AsNoTracking()
-                .Include(j => j.Customer).Include(j => j.Status).Include(j => j.Service).Include(j => j.Courier).Include(j => j.Packages).Include(j => j.Branch)
+                .Include(j => j.Customer).Include(j => j.Status).Include(j => j.Service).Include(j => j.Courier).Include(j => j.Packages).Include(j => j.Branch).Include(j => j.Agent)
                 .SingleOrDefault(j => j.Id == id);
             if (job == null) { return HttpNotFound(); }
             var jobType = job.JobType;
             return View("Details", new JobDetailsModel
             {
                 Job = job,
+                Charges = Charges(job),
                 Update = update,
                 Events = Db.JobEvents.AsNoTracking().Include(e => e.Status).Include(e => e.User).Where(e => e.JobId == id).OrderByDescending(e => e.HappenedAt).ThenByDescending(e => e.Id).ToList(),
                 CanUpdate = job.Status.Kind != "Done" && UserLevels.Can(CurrentUser, Permission.UpdateStatus),

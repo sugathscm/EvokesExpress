@@ -26,7 +26,7 @@ namespace EvokesExpress.Web.Controllers
             page = page < 1 || page > 100000 ? 1 : page;
             return View(new ListModel
             {
-                List = list, Search = search, Page = page, Total = rows.Count, HasNext = rows.Count > page * PageSize,
+                List = list, Fields = list.FieldsFor(CurrentUser), CanEdit = CanEdit(list), Search = search, Page = page, Total = rows.Count, HasNext = rows.Count > page * PageSize,
                 Rows = rows.Skip((page - 1) * PageSize).Take(PageSize).ToList()
             });
         }
@@ -38,24 +38,24 @@ namespace EvokesExpress.Web.Controllers
             var service = new ListService(Db);
             var row = service.Find(CurrentUser, list, key);
             if (row == null) { return HttpNotFound(); }
-            return EditView(service, list, key, row.Values);
+            return EditView(service, list, key, row.RowVersion, row.Values);
         }
 
         [HttpPost]
-        public ActionResult Edit(string id, string key, FormCollection form)
+        public ActionResult Edit(string id, string key, byte[] rowVersion, FormCollection form)
         {
             var list = Allowed(id);
-            if (list == null) { return NotAllowed(); }
-            var values = list.Fields.Where(f => string.IsNullOrEmpty(key) || !f.Fixed).ToDictionary(f => f.Name, f => form[f.Name] ?? "");
+            if (list == null || !CanEdit(list)) { return NotAllowed(); }
+            var values = list.FieldsFor(CurrentUser).Where(f => string.IsNullOrEmpty(key) || !f.Fixed).ToDictionary(f => f.Name, f => form[f.Name] ?? "");
             var service = new ListService(Db);
-            try { service.Save(CurrentUser, list, key, values); }
+            try { service.Save(CurrentUser, list, key, values, rowVersion); }
             catch (BusinessException error)
             {
                 ModelState.AddModelError("", error.Message);
                 var saved = service.Find(CurrentUser, list, key);
                 if (saved == null) { return HttpNotFound(); }
                 foreach (var value in values) { saved.Values[value.Key] = value.Value; }
-                return EditView(service, list, key, saved.Values);
+                return EditView(service, list, key, rowVersion, saved.Values);
             }
             TempData["Notice"] = "Saved.";
             return list.Single ? RedirectToAction("Edit", new { id, key }) : RedirectToAction("Index", new { id });
@@ -64,7 +64,7 @@ namespace EvokesExpress.Web.Controllers
         public ActionResult Export(string id, string search)
         {
             var list = Allowed(id);
-            if (list == null || list.Single) { return NotAllowed(); }
+            if (list == null || list.Single || !CanEdit(list)) { return NotAllowed(); }
             return CsvFile(new ListService(Db).Export(CurrentUser, list, search), list.Key);
         }
 
@@ -72,7 +72,7 @@ namespace EvokesExpress.Web.Controllers
         public ActionResult Import(string id, HttpPostedFileBase file)
         {
             var list = Allowed(id);
-            if (list == null || list.Single) { return NotAllowed(); }
+            if (list == null || list.Single || !CanEdit(list)) { return NotAllowed(); }
             try
             {
                 if (file == null || file.ContentLength == 0) { throw new BusinessException("Choose a CSV file."); }
@@ -93,16 +93,18 @@ namespace EvokesExpress.Web.Controllers
         private ListDefinition Allowed(string id)
         {
             var list = ListCatalog.Find(id);
-            return list != null && UserLevels.Can(CurrentUser, list.Permission) ? list : null;
+            return list != null && list.VisibleTo(CurrentUser) ? list : null;
         }
+
+        private bool CanEdit(ListDefinition list) { return UserLevels.Can(CurrentUser, list.Permission); }
 
         private ActionResult NotAllowed() { return Message(403, "Not allowed", "You do not have access to this page."); }
 
-        private ActionResult EditView(ListService service, ListDefinition list, string key, IDictionary<string, string> values)
+        private ActionResult EditView(ListService service, ListDefinition list, string key, byte[] rowVersion, IDictionary<string, string> values)
         {
             return View("Edit", new ListEditModel
             {
-                List = list, Key = key, Values = values,
+                List = list, Fields = list.FieldsFor(CurrentUser), CanEdit = CanEdit(list), Key = key, RowVersion = rowVersion, Values = values,
                 Choices = list.Fields.Where(f => f.Kind == FieldKind.Choice).ToDictionary(f => f.Name, f => (IList<SelectListItem>)service.Choices(f)
                     .Select(c => new SelectListItem { Value = c.Key, Text = c.Value, Selected = c.Key == values[f.Name] }).ToList())
             });

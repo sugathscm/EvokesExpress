@@ -33,6 +33,7 @@
                 @Row("Master AWB", job.MasterAwb)
                 @Row("Airline", job.AirlineCode)
                 @Row("Flight", job.FlightNumber == null && job.FlightDate == null ? null : job.FlightNumber + (job.FlightDate.HasValue ? " " + job.FlightDate.Value.ToString("dd MMM yyyy") : ""))
+                @Row("Overseas agent", job.Agent == null ? null : job.Agent.Name)
                 @Row("Agent AWB", job.AgentReference)
                 @Row("CusDec number", job.CusDecNumber)
                 @Row("HS code", job.HsCode)
@@ -66,6 +67,10 @@
                 }
             </ul>
         </section>
+        @if (Model.Charges != null)
+        {
+            @Html.Partial("_Charges", Model.Charges)
+        }
     </div>
     <section class="card">
         <h2>Status</h2>
