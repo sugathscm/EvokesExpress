@@ -12,7 +12,7 @@ namespace EvokesExpress.Web.Controllers
         [AllowAnonymous]
         public ActionResult Login(string returnUrl)
         {
-            if (CurrentUser != null) { return RedirectToAction("Index", "Jobs"); }
+            if (CurrentUser != null) { return RedirectToAction("Index", "Overview"); }
             return View(new LoginModel());
         }
 
@@ -30,7 +30,7 @@ namespace EvokesExpress.Web.Controllers
                 return View(model);
             }
             if (Url.IsLocalUrl(returnUrl)) { return Redirect(returnUrl); }
-            return RedirectToAction("Index", "Jobs");
+            return RedirectToAction("Index", "Overview");
         }
 
         [HttpPost]
@@ -56,7 +56,7 @@ namespace EvokesExpress.Web.Controllers
                 return View(model);
             }
             IssueTicket(CurrentUser);
-            return RedirectToAction("Index", "Jobs");
+            return RedirectToAction("Index", "Overview");
         }
 
         /// <summary>Creates the first administrator. Open only while a setup key is set and there are no users.</summary>
@@ -79,7 +79,7 @@ namespace EvokesExpress.Web.Controllers
                 ModelState.AddModelError("", error.Message);
                 return View(model);
             }
-            return RedirectToAction("Index", "Jobs");
+            return RedirectToAction("Index", "Overview");
         }
 
         private static string SetupKey { get { return ConfigurationManager.AppSettings["SetupKey"] ?? ""; } }

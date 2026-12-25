@@ -1,49 +1,120 @@
 @{
     var company = System.Configuration.ConfigurationManager.AppSettings["CompanyName"];
     var user = ViewBag.CurrentUser as User;
+    var menu = user != null && !user.MustChangePassword;
+    var controller = Convert.ToString(ViewContext.RouteData.Values["controller"]);
+    var action = Convert.ToString(ViewContext.RouteData.Values["action"]);
+    var group = controller == "Overview" ? "Overview" : controller == "Customers" ? "Client services" : controller == "Users" ? "Administration" : controller == "Account" ? "Account" : "Operations";
+    var detail = controller == "Overview" && user != null ? UserLevels.Label(user.Role) : controller == "Jobs" ? "Jobs" : null;
+    var jobs = controller == "Jobs";
+    var otherJobPage = action == "Create" || action == "BulkStatus" || action == "Converter";
+}
+@helper Icon(string path, string name)
+{
+    <svg class="eo-icon @name" viewBox="0 0 24 24" aria-hidden="true"><path d="@path" /></svg>
+}
+@helper Item(bool current, string controller, string action, string text, string path, int badge)
+{
+    <a href="@Url.Action(action, controller, new { id = "" })" aria-current="@(current ? "page" : null)">@Icon(path, null)<span>@text</span>@if (badge > 0) {<b aria-label="@badge with a problem">@badge</b>}</a>
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@ViewBag.Title | @company</title>
     <link rel="icon" href="@Url.Content("~/favicon.ico")">
-    <link rel="stylesheet" href="@Url.Content("~/Content/app.css")">
+    <link rel="stylesheet" href="@Url.Asset("app.css")">
+    <script src="@Url.Asset("theme.js")"></script>
 </head>
-<body>
-    <header>
-        <a class="brand" href="@(user == null ? Url.Action("Index", "Track") : Url.Action("Index", "Jobs"))">@company</a>
+<body class="@(user == null ? "eo-public" : menu ? "eo-menu" : "")">
+    <a class="eo-skip" href="#content">Skip to content</a>
+    <header class="eo-bar">
+        @if (menu)
+        {
+            <button class="eo-control" type="button" data-menu aria-expanded="true" aria-controls="eo-rail" aria-label="Menu" hidden>@Icon("M3 5h18M3 12h18M3 19h18", null)</button>
+        }
+        <a class="eo-brand" href="@(user == null ? Url.Action("Index", "Track") : Url.Action("Index", "Overview", new { id = "" }))"><img src="@Url.Asset("logo.png")" alt="" width="34" height="34">@company</a>
+        @if (menu)
+        {
+            <form class="eo-find" role="search" action="@Url.Action("Index", "Jobs", new { id = "" })">
+                <input type="search" name="search" value="@(jobs && action == "Index" ? Request.QueryString["search"] : "")" aria-label="Find a job by number, tracking code, name or phone" placeholder="Search jobs">
+                <button aria-label="Search jobs">@Icon("M10 3a7 7 0 1 0 .01 0M15 15l6 6", null)</button>
+            </form>
+        }
+        <button class="eo-control eo-theme" type="button" data-theme-toggle aria-label="Switch between light and dark" title="Light or dark">@Icon("M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z", "eo-moon")@Icon("M12 7a5 5 0 1 0 .01 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1", "eo-sun")</button>
         @if (user != null)
         {
-            <nav>
-                @Html.ActionLink("Jobs", "Index", "Jobs", new { id = "" }, null)
-                @if (UserLevels.Can(user, Permission.UpdateStatus))
-                {
-                    @Html.ActionLink("Status update", "BulkStatus", "Jobs", new { id = "" }, null)
-                }
-                @Html.ActionLink("Converter", "Converter", "Jobs", new { id = "" }, null)
-                @if (UserLevels.Can(user, Permission.SeeCustomers))
-                {
-                    @Html.ActionLink("Customers", "Index", "Customers")
-                }
-                @if (UserLevels.Can(user, Permission.ManageUsers))
-                {
-                    @Html.ActionLink("Users", "Index", "Users")
-                }
-                @Html.ActionLink(user.FullName, "Password", "Account")
-                @using (Html.BeginForm("Logout", "Account", new { id = "" }, FormMethod.Post))
-                {
-                    @Html.AntiForgeryToken()
-                    <button class="link">Sign out</button>
-                }
-            </nav>
+            <details class="eo-profile">
+                <summary aria-label="Account for @user.FullName, @UserLevels.Label(user.Role)">
+                    <b>@string.Concat(user.FullName.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])))</b>
+                    <span>@user.FullName<small>@UserLevels.Label(user.Role)</small></span>
+                    @Icon("M6 9l6 6 6-6", "eo-down")
+                </summary>
+                <div>
+                    <strong>@user.FullName</strong>
+                    <small>@user.Username</small>
+                    @Html.ActionLink("Change password", "Password", "Account", new { id = "" }, null)
+                    @using (Html.BeginForm("Logout", "Account", new { id = "" }, FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <button>Sign out</button>
+                    }
+                </div>
+            </details>
+        }
+        else if (controller != "Account")
+        {
+            @Html.ActionLink("Sign in", "Login", "Account")
         }
     </header>
-    <main>
-        <h1>@ViewBag.Title</h1>
-        @Html.ValidationSummary(false, "", new { @class = "error", role = "alert" })
-        @RenderBody()
-    </main>
+    @if (menu)
+    {
+        <nav id="eo-rail" aria-label="Main menu">
+            @Item(controller == "Overview", "Overview", "Index", "Overview", "M3 10l9-7 9 7v11h-6v-7H9v7H3z", 0)
+            <h2>Operations</h2>
+            @Item(jobs && !otherJobPage, "Jobs", "Index", "Jobs", "M4 3h16v18H4zM8 8h8m-8 4h8m-8 4h5", ViewBag.Problems ?? 0)
+            @if (UserLevels.Can(user, Permission.CreateJobs))
+            {
+                @Item(jobs && action == "Create", "Jobs", "Create", "New job", "M12 3a9 9 0 1 0 .01 0M12 8v8M8 12h8", 0)
+            }
+            @if (UserLevels.Can(user, Permission.UpdateStatus))
+            {
+                @Item(jobs && action == "BulkStatus", "Jobs", "BulkStatus", "Status update", "M4 7V4h3m10 0h3v3m0 10v3h-3M7 20H4v-3M8 8v8m4-8v8m4-8v8", 0)
+            }
+            @Item(jobs && action == "Converter", "Jobs", "Converter", "Converter", "M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10", 0)
+            @Item(controller == "Track", "Track", "Index", "Track a shipment", "M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12zM12 7a3 3 0 1 0 .01 0", 0)
+            @if (UserLevels.Can(user, Permission.SeeCustomers))
+            {
+                <h2>Client services</h2>
+                @Item(controller == "Customers", "Customers", "Index", "Customers", "M3 21h18M5 21V4h10v17m0-13h4v13M9 8h2m-2 4h2m-2 4h2", 0)
+            }
+            @if (UserLevels.Can(user, Permission.ManageUsers))
+            {
+                <h2>Administration</h2>
+                @Item(controller == "Users", "Users", "Index", "Users", "M4 20v-1a7 7 0 0 1 14 0v1M11 3a4 4 0 1 0 .01 0M18 9l2 2 3-4", 0)
+            }
+        </nav>
+    }
+    <div class="eo-workspace">
+        <main id="content" tabindex="-1">
+            <div class="head">
+                <div>
+                    @if (user != null)
+                    {
+                        <span class="crumb">@group@if (detail != null) {<i aria-hidden="true">/</i>@detail}</span>
+                    }
+                    <h1>@ViewBag.Title</h1>
+                </div>
+                @if (IsSectionDefined("Actions"))
+                {
+                    <div class="actions">@RenderSection("Actions")</div>
+                }
+            </div>
+            @Html.ValidationSummary(false, "", new { @class = "error", role = "alert" })
+            @RenderBody()
+        </main>
+    </div>
+    <script src="@Url.Asset("shell.js")"></script>
 </body>
 </html>

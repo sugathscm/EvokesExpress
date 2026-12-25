@@ -58,10 +58,12 @@
     <Compile Include="Controllers\BaseController.cs" />
     <Compile Include="Controllers\CustomersController.cs" />
     <Compile Include="Controllers\JobsController.cs" />
+    <Compile Include="Controllers\OverviewController.cs" />
     <Compile Include="Controllers\TrackController.cs" />
     <Compile Include="Controllers\UsersController.cs" />
     <Compile Include="Infrastructure\ErrorLog.cs" />
     <Compile Include="Infrastructure\SecurityAttributes.cs" />
+    <Compile Include="Infrastructure\UrlExtensions.cs" />
     <Compile Include="Models\ViewModels.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
@@ -71,9 +73,13 @@
     <Content Include="favicon.ico" />
     <Content Include="Content\app.css" />
     <Content Include="Content\error.html" />
+    <Content Include="Content\inter.woff2" />
     <Content Include="Content\label.css" />
+    <Content Include="Content\logo.png" />
     <Content Include="Content\print.css" />
     <Content Include="Content\print.js" />
+    <Content Include="Content\shell.js" />
+    <Content Include="Content\theme.js" />
     <Content Include="Content\waybill.css" />
     <Content Include="Views\Web.config" />
     <Content Include="Views\_ViewStart.cshtml" />
@@ -91,6 +97,7 @@
     <Content Include="Views\Jobs\Labels.cshtml" />
     <Content Include="Views\Jobs\Waybill.cshtml" />
     <Content Include="Views\Jobs\_Fields.cshtml" />
+    <Content Include="Views\Overview\Index.cshtml" />
     <Content Include="Views\Shared\_Layout.cshtml" />
     <Content Include="Views\Shared\_Print.cshtml" />
     <Content Include="Views\Shared\Message.cshtml" />

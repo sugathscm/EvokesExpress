@@ -55,6 +55,16 @@ namespace EvokesExpress.Web.Controllers
             }
         }
 
+        /// <summary>The number beside Jobs in the menu.</summary>
+        protected override void OnResultExecuting(ResultExecutingContext filterContext)
+        {
+            if (filterContext.Result is ViewResult && UserLevels.Can(CurrentUser, Permission.SeeJobs))
+            {
+                ViewBag.Problems = new JobService(_db).Search(CurrentUser, new JobFilter { Show = "Problem" }).Count();
+            }
+            base.OnResultExecuting(filterContext);
+        }
+
         private User LoadUser()
         {
             var identity = HttpContext.User == null ? null : HttpContext.User.Identity as FormsIdentity;
