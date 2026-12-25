@@ -1,0 +1,6 @@
+@{ ViewBag.Title = "New job"; }
+<div class="tiles">
+    <a class="card" href="@Url.Action("Create", new { id = "", type = "O" })"><b>International outbound</b><small>Collected here and flown to another country.</small></a>
+    <a class="card" href="@Url.Action("Create", new { id = "", type = "I" })"><b>International inbound</b><small>Arrives by air for clearance and delivery here.</small></a>
+    <a class="card" href="@Url.Action("Create", new { id = "", type = "D" })"><b>Domestic</b><small>Picked up and delivered within Sri Lanka.</small></a>
+</div>

@@ -21,6 +21,7 @@ Courier and air-cargo management for Sri Lanka.
 - Printed waybills, a barcode label for each box, and the job list as CSV
 - Status update for many jobs at once, and a volumetric weight converter
 - Status updates; couriers see only their own jobs
+- Separate booking forms for outbound, inbound and domestic jobs, with flight, customs and declared value details
 - Lists of countries, districts, towns, airports, airlines, staff, services, statuses and branches, with CSV import and export
 - Company settings and an activity log
 - Public tracking by random code, with no personal details

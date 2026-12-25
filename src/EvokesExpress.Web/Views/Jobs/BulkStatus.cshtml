@@ -21,11 +21,12 @@
 <form method="post" class="card medium">
     @Html.AntiForgeryToken()
     <label>
-        Job numbers, tracking codes or box barcodes
+        Job numbers, box barcodes, tracking codes or air waybills
         @Html.TextAreaFor(m => m.Codes, 8, 40, new { required = "required", autofocus = "autofocus" })
-        <small>One per line. A barcode scanner can type straight into this box.</small>
+        <small>One per line. A barcode scanner can type straight into this box. A master AWB updates every open job on it.</small>
     </label>
     <label>New status @Html.DropDownListFor(m => m.StatusCode, Model.StatusChoices, "Choose", new { required = "required" })<small>Mark deliveries on the job itself, with the receiver's name.</small></label>
+    <label>Date and time @Html.TextBoxFor(m => m.HappenedAt, "{0:yyyy-MM-ddTHH:mm}", new { type = "datetime-local" })<small>Leave blank for now.</small></label>
     <label>Location @Html.TextBoxFor(m => m.Location, new { required = "required" })<small>The customer sees this.</small></label>
     <label>Note @Html.TextBoxFor(m => m.Note)<small>Not shown to the customer.</small></label>
     <button>Update all</button>

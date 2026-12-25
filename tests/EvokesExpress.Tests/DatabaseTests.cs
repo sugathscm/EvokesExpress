@@ -72,7 +72,7 @@ namespace EvokesExpress.Tests
             {
                 ServiceCode = service, CustomerId = _customerId, CourierId = _rider.Id, ShipperName = "Test Store", Origin = "Colombo",
                 ConsigneeName = "S. Fernando", ConsigneePhone = "0770000000", ConsigneeAddress = "21 Lake Road", Destination = "Kandy",
-                Contents = "Books", CodAmount = 4500, Packages = new[] { WeightTests.Pack(1, 30, 20, 15, 1.255m) }
+                Contents = "Books", CodAmount = 4500, ShipperCountry = "AE", ConsigneeCountry = "AE", OriginAirport = service.EndsWith("IN") ? "DXB" : "CMB", DestinationAirport = service.EndsWith("IN") ? "CMB" : "DXB", Packages = new[] { WeightTests.Pack(1, 30, 20, 15, 1.255m) }
             };
         }
 
@@ -383,6 +383,76 @@ namespace EvokesExpress.Tests
             Assert.IsTrue(user.MustChangePassword);
             Refused(() => users.Update(_operations, user.Id, "X", "Operations", null, null, null));
             Refused(() => users.Update(_admin, _admin.Id, "Admin", "Operations", null, null, null));
+        }
+
+        [TestMethod]
+        public void Flight_jobs_need_airports_and_a_valid_air_waybill()
+        {
+            var jobs = new JobService(_db);
+            var input = Input("IEX-OUT");
+            input.CodAmount = 0;
+            input.Origin = "Kandy";
+            input.MasterAwb = "60312345675";
+            input.DeclaredValue = 160;
+            input.DeclaredCurrency = "USD";
+            var job = jobs.Create(_operations, input, "EX");
+            Assert.AreEqual("Dubai (DXB)", job.Destination);
+            Assert.AreEqual("603-12345675", job.MasterAwb);
+            Assert.AreEqual("UL", job.AirlineCode);
+            Assert.AreEqual("Kandy", _db.Towns.Single(t => t.Id == job.OriginTownId).Name);
+            input.MasterAwb = "603-12345674"; // wrong check digit
+            Refused(() => jobs.Create(_operations, input, "EX"));
+            input.MasterAwb = "603-12345675";
+            input.AirlineCode = "EK";
+            Refused(() => jobs.Create(_operations, input, "EX"));
+            input.AirlineCode = null;
+            input.DestinationAirport = "XXX";
+            Refused(() => jobs.Create(_operations, input, "EX"));
+            input.DestinationAirport = "CMB";
+            Refused(() => jobs.Create(_operations, input, "EX"));
+        }
+
+        [TestMethod]
+        public void Domestic_jobs_drop_flight_details_and_accept_unlisted_towns()
+        {
+            var jobs = new JobService(_db);
+            var input = Input();
+            input.MasterAwb = "603-12345675";
+            input.Destination = "A Small Village";
+            var job = jobs.Create(_operations, input, "EX");
+            Assert.IsNull(job.MasterAwb);
+            Assert.IsNull(job.DestinationTownId);
+            Assert.AreEqual("A Small Village", job.Destination);
+            input.JobDate = Clock.Now.Date.AddDays(-90);
+            Refused(() => jobs.Create(_operations, input, "EX"));
+        }
+
+        [TestMethod]
+        public void A_master_air_waybill_moves_every_open_job_on_it()
+        {
+            var jobs = new JobService(_db);
+            var input = Input("ICG-IN");
+            input.MasterAwb = "176-00000022";
+            var first = jobs.Create(_operations, input, "EX");
+            var second = jobs.Create(_operations, input, "EX");
+            input.AgentReference = "gpx1";
+            var third = jobs.Create(_operations, input, "EX");
+            jobs.UpdateStatus(_operations, second.Id, "CANCELLED", "Colombo", null, null);
+            var results = jobs.UpdateMany(_operations, "17600000022", "ARRIVED", "Colombo", null);
+            CollectionAssert.AreEquivalent(new[] { first.JobNumber, third.JobNumber }, results.Where(x => x.Problem == null).Select(x => x.JobNumber).ToList());
+            Assert.AreEqual(third.JobNumber, jobs.UpdateMany(_operations, "GPX1", "IMP-CUS", "Colombo", null).Single().JobNumber);
+        }
+
+        [TestMethod]
+        public void Status_updates_can_be_backdated_but_not_to_the_future()
+        {
+            var jobs = new JobService(_db);
+            var job = jobs.Create(_operations, Input(), "EX");
+            Refused(() => jobs.UpdateStatus(_operations, job.Id, "PICKED", "Kandy", null, null, Clock.Now.AddHours(2)));
+            Refused(() => jobs.UpdateStatus(_operations, job.Id, "PICKED", "Kandy", null, null, Clock.Now.AddDays(-3)));
+            var when = job.JobDate;
+            jobs.UpdateStatus(_operations, job.Id, "PICKED", "Kandy", null, null, when);
+            Assert.IsTrue(_db.JobEvents.Any(e => e.JobId == job.Id && e.StatusCode == "PICKED" && e.HappenedAt == when));
         }
     }
 }

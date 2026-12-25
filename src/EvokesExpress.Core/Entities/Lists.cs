@@ -79,6 +79,15 @@ namespace EvokesExpress.Core.Entities
         public bool IsActive { get; set; }
     }
 
+    public class Currency
+    {
+        [Key] public string Code { get; set; }
+        public string Name { get; set; }
+        /// <summary>Rupees for one unit. Null until someone enters it, and the currency cannot be used for prices before that.</summary>
+        public decimal? RateToLkr { get; set; }
+        public bool IsActive { get; set; }
+    }
+
     public class Branch
     {
         public int Id { get; set; }
