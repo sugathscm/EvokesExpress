@@ -1,30 +1,49 @@
 // The left menu and the account menu. Every link works without this file; it only adds opening and closing.
 (function () {
     "use strict";
-    var button = document.querySelector("[data-menu]");
+    var root = document.documentElement;
+    var button = document.querySelector("[data-menu-button]");
     var rail = document.getElementById("eo-rail");
     var profile = document.querySelector(".eo-profile");
+    var save = function (key, value) { try { localStorage.setItem(key, value); } catch (e) { /* storage is blocked */ } };
 
     if (button && rail) {
-        var narrow = window.matchMedia("(max-width: 1099px)");
-        var closed = false;
-        var show = function (visible) {
-            if (!visible && rail.contains(document.activeElement)) { button.focus(); }
-            rail.hidden = !visible;
-            button.setAttribute("aria-expanded", String(visible));
-            document.body.classList.toggle("eo-wide", !visible);
+        // Wide screens switch between names and icons only. Small screens slide the menu in.
+        var small = window.matchMedia("(max-width: 859px)");
+        var isMini = function () { return root.getAttribute("data-menu") === "mini"; };
+        var sync = function () { button.setAttribute("aria-expanded", String(small.matches ? document.body.classList.contains("eo-open") : !isMini())); };
+        var slide = function (open) { document.body.classList.toggle("eo-open", open); sync(); };
+        var mini = function (on) {
+            if (on) { root.setAttribute("data-menu", "mini"); } else { root.removeAttribute("data-menu"); }
+            save("evokes.express.menu", on ? "mini" : "wide");
+            sync();
         };
-        var adapt = function () { show(!narrow.matches && !closed); };
         button.hidden = false;
-        adapt();
-        narrow.addEventListener("change", adapt);
         button.addEventListener("click", function () {
-            show(rail.hidden);
-            if (!narrow.matches) { closed = rail.hidden; }
-            else if (!rail.hidden) { rail.querySelector("a").focus(); }
+            if (!small.matches) { mini(!isMini()); return; }
+            slide(!document.body.classList.contains("eo-open"));
+            if (document.body.classList.contains("eo-open")) { rail.querySelector("a").focus(); }
         });
+        small.addEventListener("change", function () { slide(false); });
+        document.querySelector(".eo-shade").addEventListener("click", function () { slide(false); });
         document.addEventListener("keydown", function (event) {
-            if (event.key === "Escape" && narrow.matches && !rail.hidden) { show(false); button.focus(); }
+            if (event.key === "Escape" && document.body.classList.contains("eo-open")) { slide(false); button.focus(); }
+        });
+        sync();
+
+        // Sections that the person opened stay open on the next page.
+        var groups = Array.prototype.slice.call(rail.querySelectorAll("details"));
+        var names = [];
+        try { names = JSON.parse(localStorage.getItem("evokes.express.open")) || []; } catch (e) { /* nothing saved */ }
+        groups.forEach(function (group) {
+            if (names.indexOf(group.dataset.name) >= 0) { group.open = true; }
+            group.querySelector("summary").addEventListener("click", function (event) {
+                if (isMini() && !small.matches) {
+                    mini(false);
+                    if (group.open) { event.preventDefault(); return; }
+                }
+                setTimeout(function () { save("evokes.express.open", JSON.stringify(groups.filter(function (g) { return g.open; }).map(function (g) { return g.dataset.name; }))); }, 0);
+            });
         });
     }
     // A second click must not save the same thing twice.

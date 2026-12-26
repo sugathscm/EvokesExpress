@@ -8,7 +8,7 @@
 }
 <div class="paper">
     <div class="top">
-        <div><h2>@company.CompanyName</h2><p>@company.Address</p><p>@company.Phone</p></div>
+        <div><img class="logo" src="@Url.Asset("express-logo.svg")" alt="Express"><h2>@company.CompanyName</h2><p>@company.Address</p><p>@company.Phone</p></div>
         <div class="right"><h1>STATEMENT</h1><p>@Model.From.Value.ToString("dd MMM yyyy") to @Model.To.Value.ToString("dd MMM yyyy")</p></div>
     </div>
     <p><b>@Model.Party.Name</b></p><p>@Model.Party.Address</p>

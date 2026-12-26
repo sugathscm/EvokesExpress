@@ -1,10 +1,16 @@
 @model SetupModel
-@{ ViewBag.Title = "Create the first administrator"; }
-<form method="post" class="card narrow">
+@{
+    ViewBag.Title = "Create the first administrator";
+    Layout = "~/Views/Shared/_Entry.cshtml";
+}
+<h1>@ViewBag.Title</h1>
+<p>This page closes once the account exists.</p>
+<form method="post">
     @Html.AntiForgeryToken()
+    @Html.ValidationSummary(false, "", new { @class = "error", role = "alert" })
     <label>Setup key @Html.PasswordFor(m => m.SetupKey, new { autocomplete = "off", required = "required" })<small>From appSettings.local.config.</small></label>
     <label>Your name @Html.TextBoxFor(m => m.FullName, new { required = "required" })</label>
     <label>Username @Html.TextBoxFor(m => m.Username, new { autocomplete = "username", required = "required" })</label>
     <label>Password @Html.PasswordFor(m => m.Password, new { autocomplete = "new-password", required = "required" })<small>At least 10 characters, with letters and numbers.</small></label>
-    <button>Create administrator</button>
+    <button class="main">Create administrator</button>
 </form>

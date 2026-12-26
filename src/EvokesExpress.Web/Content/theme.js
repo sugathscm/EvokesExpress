@@ -1,9 +1,14 @@
-// Light or dark. Runs before the page is drawn, so the wrong theme never flashes. Dark unless the person chose light.
+// Light or dark, and the width of the left menu. Runs before the page is drawn, so nothing flashes.
+// Pages for people who are signed in start dark. Public pages are always light.
 (function () {
     "use strict";
     var root = document.documentElement;
     var store = "evokes.express.theme";
-    try { if (localStorage.getItem(store) === "light") { root.setAttribute("data-theme", "light"); } } catch (e) { /* storage is blocked */ }
+    var read = function (key) { try { return localStorage.getItem(key); } catch (e) { return null; } };
+    root.setAttribute("data-ready", "");
+    if (root.getAttribute("data-public") === "yes") { return; }
+    if (read(store) === "light") { root.setAttribute("data-theme", "light"); }
+    if (read("evokes.express.menu") === "mini") { root.setAttribute("data-menu", "mini"); }
     document.addEventListener("click", function (event) {
         if (!event.target.closest("[data-theme-toggle]")) { return; }
         var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";

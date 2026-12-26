@@ -21,20 +21,42 @@ namespace EvokesExpress.Web.Infrastructure
         public string[] AlsoFor { get; set; }
     }
 
+    /// <summary>A part of the left menu. One that folds opens by itself when its page is showing.</summary>
+    public class MenuGroup
+    {
+        public string Name { get; set; }
+        /// <summary>The heading above the group, or null to carry on under the last one.</summary>
+        public string Heading { get; set; }
+        /// <summary>The drawing of the icon. Null when the pages are always in view.</summary>
+        public string Icon { get; set; }
+        public IList<MenuPage> Pages { get; set; }
+    }
+
     /// <summary>The left menu. The first page of a controller also covers its actions that no other page claims.</summary>
     public static class Menu
     {
         private const string ListIcon = "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01";
-        private static readonly string[] Groups = { "Operations", "Billing", "Costs", "Accounts", "Reports", "Client services", "Databases", "Setup" };
+        private static readonly MenuGroup[] Groups =
+        {
+            new MenuGroup { Name = "" },
+            new MenuGroup { Name = "Daily work", Heading = "Daily work" },
+            new MenuGroup { Name = "Billing", Heading = "Money", Icon = "M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7" },
+            new MenuGroup { Name = "Costs", Heading = "Money", Icon = "M3 7h15v11H3zM18 10h3v5h-3M14 12.5h.01" },
+            new MenuGroup { Name = "Accounts", Heading = "Money", Icon = "M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14" },
+            new MenuGroup { Name = "Reports", Heading = "Money" },
+            new MenuGroup { Name = "Client services", Heading = "Configuration", Icon = "M9 4a3.5 3.5 0 1 0 .01 0M3 20v-1a6 6 0 0 1 12 0v1M16 4a3.5 3.5 0 0 1 0 7M21 20v-1a6 6 0 0 0-4-5.500" },
+            new MenuGroup { Name = "Databases", Heading = "Configuration", Icon = ListIcon },
+            new MenuGroup { Name = "Setup", Heading = "Configuration", Icon = "M12 9a3 3 0 1 0 .01 0M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" }
+        };
 
         private static readonly MenuPage[] Pages =
         {
             Page("", "Overview", "Overview", "Index", "M3 10l9-7 9 7v11h-6v-7H9v7H3z", null),
-            Page("Operations", "Jobs", "Jobs", "Index", "M4 3h16v18H4zM8 8h8m-8 4h8m-8 4h5", null),
-            Page("Operations", "New job", "Jobs", "Create", "M12 3a9 9 0 1 0 .01 0M12 8v8M8 12h8", Permission.CreateJobs),
-            Page("Operations", "Status update", "Jobs", "BulkStatus", "M4 7V4h3m10 0h3v3m0 10v3h-3M7 20H4v-3M8 8v8m4-8v8m4-8v8", Permission.UpdateStatus),
-            Page("Operations", "Converter", "Jobs", "Converter", "M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10", null),
-            Page("Operations", "Track a shipment", "Track", "Index", "M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12zM12 7a3 3 0 1 0 .01 0", null),
+            Page("Daily work", "Jobs", "Jobs", "Index", "M4 3h16v18H4zM8 8h8m-8 4h8m-8 4h5", null),
+            Page("Daily work", "New job", "Jobs", "Create", "M12 3a9 9 0 1 0 .01 0M12 8v8M8 12h8", Permission.CreateJobs),
+            Page("Daily work", "Status update", "Jobs", "BulkStatus", "M4 7V4h3m10 0h3v3m0 10v3h-3M7 20H4v-3M8 8v8m4-8v8m4-8v8", Permission.UpdateStatus),
+            Page("Daily work", "Converter", "Jobs", "Converter", "M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10", null),
+            Page("Daily work", "Track a shipment", "Track", "Index", "M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12zM12 7a3 3 0 1 0 .01 0", null),
             Page("Billing", "Invoices", "Invoices", "Index", "M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7", Permission.SeeBilling, "Details", "New", "Bill"),
             Page("Billing", "Unbilled charges", "Invoices", "Unbilled", "M12 3a9 9 0 1 0 .01 0M12 7v6M12 16h.01", Permission.SeeBilling),
             Page("Billing", "Receipts", "Receipts", "Index", "M5 3v18l2-2 2 2 3-2 3 2 2-2 2 2V3zM9 8h6M9 12h6", Permission.SeeBilling),
@@ -57,11 +79,16 @@ namespace EvokesExpress.Web.Infrastructure
         };
 
         /// <summary>The pages a person may open, by group.</summary>
-        public static IEnumerable<IGrouping<string, MenuPage>> For(User user)
+        public static IEnumerable<MenuGroup> For(User user)
         {
             var lists = ListCatalog.All.Where(l => l.VisibleTo(user)).Select(l => new MenuPage { Group = l.Group, Text = l.Title, Controller = "Lists", Action = "Index", ListKey = l.Key, Icon = ListIcon });
-            return Pages.Where(p => p.Permission == null || UserLevels.Can(user, p.Permission.Value)).Concat(lists)
-                .GroupBy(p => p.Group).OrderBy(g => System.Array.IndexOf(Groups, g.Key));
+            var pages = Pages.Where(p => p.Permission == null || UserLevels.Can(user, p.Permission.Value)).Concat(lists).ToLookup(p => p.Group);
+            string heading = null;
+            foreach (var g in Groups.Where(g => pages.Contains(g.Name)))
+            {
+                yield return new MenuGroup { Name = g.Name, Heading = g.Heading == heading ? null : g.Heading, Icon = g.Icon, Pages = pages[g.Name].ToList() };
+                heading = g.Heading;
+            }
         }
 
         /// <summary>The page that a request belongs to, or null.</summary>

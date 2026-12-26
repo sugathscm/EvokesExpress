@@ -12,7 +12,7 @@
     var box = Model.Boxes[i];
     var code = JobService.BoxCode(job.JobNumber, i + 1);
     <div class="paper">
-        <div class="top"><b>@company</b><span>@job.Service.Name</span></div>
+        <div class="top"><img class="logo" src="@Url.Asset("express-logo-black.svg")" alt="Express"><b>@company</b><span>@job.Service.Name</span></div>
         <div class="dest">@job.Destination</div>
         @Html.Raw(Barcode.Svg(code))
         <p class="code">@code</p>

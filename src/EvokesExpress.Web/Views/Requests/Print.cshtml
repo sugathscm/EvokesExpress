@@ -8,7 +8,7 @@
 }
 <div class="paper">
     <div class="top">
-        <div><h2>@company.CompanyName</h2><p>@company.Address</p><p>@company.Phone</p></div>
+        <div><img class="logo" src="@Url.Asset("express-logo.svg")" alt="Express"><h2>@company.CompanyName</h2><p>@company.Address</p><p>@company.Phone</p></div>
         <div class="right"><h1>@(Model.Status == "Paid" ? "PAYMENT VOUCHER" : Model.IsPurchase ? "PURCHASE REQUEST" : "PAYMENT REQUEST")</h1><p><b>@Model.Number</b></p><p>@Model.RequestedAt.ToString("dd MMM yyyy")</p><p>@Model.Status</p></div>
     </div>
     <p>Pay to <b>@Model.PayTo</b></p>
