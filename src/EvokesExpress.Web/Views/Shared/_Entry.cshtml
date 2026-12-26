@@ -1,17 +1,19 @@
-@{ var company = ViewBag.Company.CompanyName; }
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@ViewBag.Title | @company</title>
-    <link rel="icon" href="@Url.Content("~/favicon.ico")">
+    <title>@ViewBag.Title | Express</title>
+    <link rel="icon" href="@Url.Content("~/favicon.ico")" sizes="48x48">
+    <link rel="icon" href="@Url.Content("~/favicon-32.png")" type="image/png" sizes="32x32">
+    <link rel="icon" href="@Url.Content("~/favicon-192.png")" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="@Url.Content("~/apple-touch-icon.png")">
     <link rel="stylesheet" href="@Url.Asset("entry.css")">
 </head>
 <body>
     <div class="shell">
-        <section class="art" aria-label="@company">
-            <a class="brand" href="@Url.Action("Index", "Track")"><img src="@Url.Asset("logo.png")" alt="" width="34" height="34">@company<span>Courier and cargo</span></a>
+        <section class="art" aria-label="Express">
+            <a class="brand" href="@Url.Action("Index", "Track")"><img src="@Url.Asset("express-logo-dark.svg")" alt="Express" width="147" height="40"><span>Courier and cargo</span></a>
             <img class="picture" src="@Url.Asset("sign-in.svg")" alt="" width="608" height="544">
             <div class="foot">
                 <div>

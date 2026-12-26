@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@ViewBag.Title</title>
     <link rel="icon" href="@Url.Content("~/favicon.ico")">
-    <link rel="stylesheet" href="@Url.Content("~/Content/print.css")">
-    <link rel="stylesheet" href="@Url.Content("~/Content/" + ViewBag.Paper + ".css")">
+    <link rel="stylesheet" href="@Url.Asset("print.css")">
+    <link rel="stylesheet" href="@Url.Asset((string)ViewBag.Paper + ".css")">
 </head>
 <body>
     <div class="tools">
@@ -14,6 +14,6 @@
         <button type="button" id="print">Print or save as PDF</button>
     </div>
     @RenderBody()
-    <script src="@Url.Content("~/Content/print.js")"></script>
+    <script src="@Url.Asset("print.js")"></script>
 </body>
 </html>

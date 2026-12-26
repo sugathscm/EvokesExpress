@@ -92,7 +92,6 @@
     <Content Include="Content\error.html" />
     <Content Include="Content\inter.woff2" />
     <Content Include="Content\label.css" />
-    <Content Include="Content\logo.png" />
     <Content Include="Content\print.css" />
     <Content Include="Content\print.js" />
     <Content Include="Content\shell.js" />
@@ -178,6 +177,14 @@
     <Content Include="Content\entry.js" />
     <Content Include="Content\sign-in.svg" />
     <Content Include="Views\Shared\_Entry.cshtml" />
+    <Content Include="Content\express-logo.svg" />
+    <Content Include="Content\express-logo-dark.svg" />
+    <Content Include="Content\express-logo-black.svg" />
+    <Content Include="Content\mark-express.svg" />
+    <Content Include="Content\express-tracking-pin.svg" />
+    <Content Include="favicon-32.png" />
+    <Content Include="favicon-192.png" />
+    <Content Include="apple-touch-icon.png" />
     <None Include="Web.Release.config"><DependentUpon>Web.config</DependentUpon></None>
     <None Include="App_Data\.gitkeep" />
     <None Include="appSettings.example.config" />

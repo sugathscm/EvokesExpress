@@ -4,7 +4,7 @@
     Layout = "~/Views/Shared/_Entry.cshtml";
 }
 <h1>Welcome back</h1>
-<p>Sign in with your @ViewBag.Company.CompanyName account.</p>
+<p>Sign in with your Express account.</p>
 <form method="post">
     @Html.AntiForgeryToken()
     @Html.ValidationSummary(false, "", new { @class = "error", role = "alert" })
@@ -21,4 +21,4 @@
     <summary>Forgot password or locked out?</summary>
     <p>Ask your administrator for a new temporary password. After too many wrong attempts, sign-in opens again by itself in 15 minutes.</p>
 </details>
-<p class="other">@Html.ActionLink("Track a shipment", "Index", "Track")</p>
+<p class="other"><a href="@Url.Action("Index", "Track")"><img src="@Url.Asset("express-tracking-pin.svg")" alt="" width="22" height="22">Track a shipment</a></p>

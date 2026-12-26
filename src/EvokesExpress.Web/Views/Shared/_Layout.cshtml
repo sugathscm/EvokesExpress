@@ -1,5 +1,4 @@
 @{
-    var company = ViewBag.Company.CompanyName;
     var user = ViewBag.CurrentUser as User;
     var menu = user != null && !user.MustChangePassword;
     var controller = Convert.ToString(ViewContext.RouteData.Values["controller"]);
@@ -24,8 +23,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@ViewBag.Title | @company</title>
-    <link rel="icon" href="@Url.Content("~/favicon.ico")">
+    <title>@ViewBag.Title | Express</title>
+    <link rel="icon" href="@Url.Content("~/favicon.ico")" sizes="48x48">
+    <link rel="icon" href="@Url.Content("~/favicon-32.png")" type="image/png" sizes="32x32">
+    <link rel="icon" href="@Url.Content("~/favicon-192.png")" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="@Url.Content("~/apple-touch-icon.png")">
     <link rel="stylesheet" href="@Url.Asset("app.css")">
     <script src="@Url.Asset("theme.js")"></script>
 </head>
@@ -36,7 +38,7 @@
         {
             <button class="eo-control" type="button" data-menu-button aria-expanded="true" aria-controls="eo-rail" aria-label="Menu" hidden>@Icon("M3 5h18M3 12h18M3 19h18", null)</button>
         }
-        <a class="eo-brand" href="@(user == null ? Url.Action("Index", "Track") : Url.Action("Index", "Overview", new { id = "" }))"><img src="@Url.Asset("logo.png")" alt="" width="34" height="34">@company<span>Courier and cargo</span></a>
+        <a class="eo-brand" href="@(user == null ? Url.Action("Index", "Track") : Url.Action("Index", "Overview", new { id = "" }))"><img class="eo-on-light" src="@Url.Asset("express-logo.svg")" alt="Express" width="103" height="28"><img class="eo-on-dark" src="@Url.Asset("express-logo-dark.svg")" alt="Express" width="103" height="28"><img class="eo-mark" src="@Url.Asset("mark-express.svg")" alt="Express" width="30" height="30"><span>Courier and cargo</span></a>
         @if (menu)
         {
             <form class="eo-find" role="search" action="@Url.Action("Index", "Jobs", new { id = "" })">

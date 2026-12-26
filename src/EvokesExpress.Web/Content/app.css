@@ -29,8 +29,9 @@ small{display:block;color:var(--muted);font-size:12.5px;font-weight:400}
 .eo-bar :focus-visible,#eo-rail :focus-visible{outline-offset:-2px;border-radius:8px}
 .eo-bar button{min-height:0;padding:0;border:0;border-radius:8px;color:inherit;background:none}.eo-bar button:hover,.eo-profile summary:hover{background:var(--hover)}
 .eo-bar .eo-control,.eo-find button{display:grid;place-items:center;flex:none;width:38px;height:38px}.eo-bar [data-menu-button]{margin-left:-4px}.eo-bar [data-menu-button] svg{width:22px;height:22px}
-.eo-brand{display:flex;align-items:center;gap:8px;color:inherit;font-size:23px;font-weight:500;letter-spacing:-.02em;line-height:1;white-space:nowrap}.eo-brand img{width:28px;height:28px;border-radius:7px}
-.eo-brand span{margin-left:5px;padding-left:13px;border-left:1px solid var(--line-strong);font-size:14.4px;font-weight:600;line-height:1.5;letter-spacing:0}
+.eo-brand{display:flex;align-items:center;gap:15px;color:inherit;white-space:nowrap}.eo-brand img{display:block;height:28px;width:auto}
+.eo-brand .eo-mark,.eo-on-dark,[data-theme="dark"] .eo-on-light{display:none!important}[data-theme="dark"] .eo-on-dark{display:block!important}
+.eo-brand span{padding-left:14px;border-left:1px solid var(--line-strong);font-weight:600}
 .eo-find{position:relative;flex:1 1 0;max-width:510px;min-width:0;margin-inline:auto}
 .eo-find button{position:absolute;left:3px;top:0;color:var(--muted)}
 .eo-find input{height:38px;min-height:0;margin:0;padding:0 12px 0 42px;font-size:14.4px;background:var(--surface-2);border-color:var(--line-strong);border-radius:8px}
@@ -66,6 +67,7 @@ small{display:block;color:var(--muted);font-size:12.5px;font-weight:400}
   [data-menu="mini"] #eo-rail details:has([aria-current])>summary{background:var(--current);border-color:var(--accent)}}
 
 /* Page */
+.pin{float:right;margin:0 0 8px 16px}
 main{padding:24px 28px 32px}main:focus{outline:0}
 .head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:16px}.about{margin:0;font-size:12.6px;color:var(--muted)}
 .actions{display:flex;flex-wrap:wrap;gap:8px}
@@ -120,6 +122,6 @@ dl{display:grid;grid-template-columns:130px 1fr;gap:10px 16px;margin:0}dt{color:
   #eo-rail{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}
   [data-ready] #eo-rail{position:fixed;width:270px;border-right:1px solid var(--line);border-bottom:0;visibility:hidden;transform:translateX(-100%)}
   [data-ready] .eo-open #eo-rail{visibility:visible;transform:none}[data-ready] .eo-open .eo-shade{display:block;position:fixed;inset:var(--top) 0 0;z-index:29;background:rgba(0,0,0,.5)}}
-@media(max-width:599px){.eo-bar{gap:6px;padding:0 10px}.eo-menu .eo-brand{font-size:0;gap:0}input,select,textarea,.eo-find input{font-size:16px}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:10px}}
+@media(max-width:599px){.eo-bar{gap:6px;padding:0 10px}.eo-menu .eo-brand img:not(.eo-mark){display:none!important}.eo-menu .eo-brand .eo-mark{display:block!important;height:30px}input,select,textarea,.eo-find input{font-size:16px}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:10px}}
 @media(prefers-reduced-motion:no-preference){a,button,.button{transition:color .14s,background-color .14s,box-shadow .14s}[data-ready] #eo-rail{transition:transform .2s,visibility .2s}}
 @media print{:root,:root[data-theme="dark"]{--bg:#fff;--surface:#fff;--surface-2:#fff;--line:#ccc;--ink:#000;--muted:#333;color-scheme:light}.eo-bar,#eo-rail,.eo-skip,.actions,main form{display:none}.eo-menu .eo-workspace{margin:0!important}}

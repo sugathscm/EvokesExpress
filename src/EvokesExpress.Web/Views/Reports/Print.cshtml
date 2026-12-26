@@ -9,7 +9,7 @@
 }
 <div class="paper">
     <div class="top">
-        <div><h2>@company.CompanyName</h2><p>In rupees</p></div>
+        <div><img class="logo" src="@Url.Asset("express-logo.svg")" alt="Express"><h2>@company.CompanyName</h2><p>In rupees</p></div>
         <div class="right"><h1>@Model.Kind.Title</h1><p>@(period ? Model.From.ToString("dd MMM yyyy") + " to " : "As at ")@Model.To.ToString("dd MMM yyyy")</p></div>
     </div>
     @if (Model.Warning != null) {<p class="void-note">@Model.Warning</p>}

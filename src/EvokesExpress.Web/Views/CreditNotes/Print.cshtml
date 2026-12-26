@@ -17,7 +17,7 @@
         <p class="void">VOID</p>
     }
     <div class="top">
-        <div><h2>@company.CompanyName</h2><p>@company.Address</p><p>@company.Phone</p>@if (tax) {<p>TIN <b>@company.VatTin</b></p>}</div>
+        <div><img class="logo" src="@Url.Asset("express-logo.svg")" alt="Express"><h2>@company.CompanyName</h2><p>@company.Address</p><p>@company.Phone</p>@if (tax) {<p>TIN <b>@company.VatTin</b></p>}</div>
         <div class="right"><h1>@(tax ? "TAX CREDIT NOTE" : "CREDIT NOTE")</h1><p><b>@Model.Number</b></p></div>
     </div>
     <div class="top">
