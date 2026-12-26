@@ -93,7 +93,7 @@
         </section>
     }
 </div>
-<section class="card">
+<section class="card scroll">
     <div class="row"><h2>Open jobs · @Model.ActiveCount</h2>@Html.ActionLink("All open jobs", "Index", "Jobs", new { show = "Active" }, null)</div>
     @if (Model.Jobs.Count == 0)
     {
@@ -101,21 +101,19 @@
     }
     else
     {
-        <div class="scroll">
-            <table>
-                <thead><tr><th>Customer</th><th>Route</th><th>Status</th></tr></thead>
-                <tbody>
-                    @foreach (var job in Model.Jobs)
-                    {
-                        <tr>
-                            <td>@Html.ActionLink(job.Customer.Name, "Details", "Jobs", new { id = job.Id }, null)<small>@job.JobNumber · @job.JobDate.ToString("dd MMM")</small></td>
-                            <td>@job.Origin to @job.Destination</td>
-                            <td><span class="tag @job.Status.Kind.ToLowerInvariant()">@job.Status.Name</span></td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+        <table>
+            <thead><tr><th>Customer</th><th>Route</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var job in Model.Jobs)
+                {
+                    <tr>
+                        <td>@Html.ActionLink(job.Customer.Name, "Details", "Jobs", new { id = job.Id }, null)<small>@job.JobNumber · @job.JobDate.ToString("dd MMM")</small></td>
+                        <td>@job.Origin to @job.Destination</td>
+                        <td><span class="tag @job.Status.Kind.ToLowerInvariant()">@job.Status.Name</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     }
 </section>
 @if (Model.Latest.Count > 0)

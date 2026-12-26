@@ -17,10 +17,10 @@
 @helper Link(MenuPage p, MenuPage page, string icon)
 {
     var badge = p.Controller == "Jobs" && p.Action == "Index" ? ViewBag.Problems ?? 0 : 0;
-    <a href="@Url.Action(p.Action, p.Controller, new { id = p.ListKey ?? "" })" aria-current="@(page != null && p.Controller == page.Controller && p.Action == page.Action && p.ListKey == page.ListKey ? "page" : null)">@if (icon != null) {@Icon(icon, null)}<span>@p.Text</span>@if (badge > 0) {<b aria-label="@badge with a problem">@badge</b>}</a>
+    <a href="@Url.Action(p.Action, p.Controller, new { id = p.ListKey ?? "" })" aria-current="@(page != null && p.Controller == page.Controller && p.Action == page.Action && p.ListKey == page.ListKey ? "page" : null)" title="@p.Text">@if (icon != null) {@Icon(icon, null)}<span>@p.Text</span>@if (badge > 0) {<b aria-label="@badge with a problem">@badge</b>}</a>
 }
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="@(user == null ? "light" : "dark")" data-public="@(user == null ? "yes" : "no")">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,7 +34,7 @@
     <header class="eo-bar">
         @if (menu)
         {
-            <button class="eo-control" type="button" data-menu aria-expanded="true" aria-controls="eo-rail" aria-label="Menu" hidden>@Icon("M3 5h18M3 12h18M3 19h18", null)</button>
+            <button class="eo-control" type="button" data-menu-button aria-expanded="true" aria-controls="eo-rail" aria-label="Menu" hidden>@Icon("M3 5h18M3 12h18M3 19h18", null)</button>
         }
         <a class="eo-brand" href="@(user == null ? Url.Action("Index", "Track") : Url.Action("Index", "Overview", new { id = "" }))"><img src="@Url.Asset("logo.png")" alt="" width="34" height="34">@company<span>Courier and cargo</span></a>
         @if (menu)
@@ -44,9 +44,9 @@
                 <button aria-label="Search jobs">@Icon("M10 3a7 7 0 1 0 .01 0M15 15l6 6", null)</button>
             </form>
         }
-        <button class="eo-control eo-theme" type="button" data-theme-toggle aria-label="Switch between light and dark" title="Light or dark">@Icon("M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z", "eo-moon")@Icon("M12 7a5 5 0 1 0 .01 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1", "eo-sun")</button>
         @if (user != null)
         {
+            <button class="eo-control eo-theme" type="button" data-theme-toggle aria-label="Switch between light and dark" title="Light or dark">@Icon("M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z", "eo-moon")@Icon("M12 7a5 5 0 1 0 .01 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1", "eo-sun")</button>
             <details class="eo-profile">
                 <summary aria-label="Account for @user.FullName, @user.Role">
                     <b>@string.Concat(user.FullName.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])))</b>
@@ -88,8 +88,8 @@
                 }
                 else
                 {
-                    <details open="@(page != null && page.Group == g.Name)">
-                        <summary>@Icon(g.Icon, null)<span>@g.Name</span>@Icon("M9 6l6 6-6 6", "eo-turn")</summary>
+                    <details data-name="@g.Name" open="@(page != null && page.Group == g.Name)">
+                        <summary title="@g.Name">@Icon(g.Icon, null)<span>@g.Name</span>@Icon("M9 6l6 6-6 6", "eo-turn")</summary>
                         @foreach (var p in g.Pages)
                         {
                             @Link(p, page, null)
@@ -98,6 +98,7 @@
                 }
             }
         </nav>
+        <div class="eo-shade"></div>
     }
     <div class="eo-workspace">
         <main id="content" tabindex="-1">
