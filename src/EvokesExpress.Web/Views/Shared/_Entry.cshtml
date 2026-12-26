@@ -1,0 +1,36 @@
+@{ var company = ViewBag.Company.CompanyName; }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewBag.Title | @company</title>
+    <link rel="icon" href="@Url.Content("~/favicon.ico")">
+    <link rel="stylesheet" href="@Url.Asset("entry.css")">
+</head>
+<body>
+    <div class="shell">
+        <section class="art" aria-label="@company">
+            <a class="brand" href="@Url.Action("Index", "Track")"><img src="@Url.Asset("logo.png")" alt="" width="34" height="34">@company<span>Courier and cargo</span></a>
+            <img class="picture" src="@Url.Asset("sign-in.svg")" alt="" width="608" height="544">
+            <div class="foot">
+                <div>
+                    <p class="hello" aria-live="polite"><span data-hello>Ayubowan</span><i>.</i></p>
+                    <p class="clock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .01 0M12 7v5l3 2" /></svg><span>Colombo ·</span><time data-clock>@Clock.Now.ToString("HH:mm")</time></p>
+                </div>
+                <div class="arrows" hidden>
+                    <button type="button" data-step="-1" aria-label="Previous greeting"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg></button>
+                    <button type="button" data-step="1" aria-label="Next greeting"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg></button>
+                </div>
+            </div>
+        </section>
+        <main>
+            <div>
+                @RenderBody()
+            </div>
+            <p class="host"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4" /></svg>@Request.Url.Host</p>
+        </main>
+    </div>
+    <script src="@Url.Asset("entry.js")"></script>
+</body>
+</html>

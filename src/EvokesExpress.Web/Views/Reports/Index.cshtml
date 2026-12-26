@@ -1,5 +1,8 @@
 @model IList<ReportKind>
-@{ ViewBag.Title = "Reports"; }
+@{
+    ViewBag.Title = "Reports";
+    ViewBag.About = "Choose a report to view, print or export.";
+}
 @foreach (var g in Model.GroupBy(r => r.Group))
 {
     <h2 class="gap">@g.Key</h2>

@@ -1,9 +1,24 @@
 @model LoginModel
-@{ ViewBag.Title = "Sign in"; }
-<form method="post" class="card narrow">
+@{
+    ViewBag.Title = "Sign in";
+    Layout = "~/Views/Shared/_Entry.cshtml";
+}
+<h1>Welcome back</h1>
+<p>Sign in with your @ViewBag.Company.CompanyName account.</p>
+<form method="post">
     @Html.AntiForgeryToken()
-    <label>Username @Html.TextBoxFor(m => m.Username, new { autocomplete = "username", required = "required", autofocus = "autofocus" })</label>
-    <label>Password @Html.PasswordFor(m => m.Password, new { autocomplete = "current-password", required = "required" })</label>
-    <button>Sign in</button>
-    <p>@Html.ActionLink("Track a shipment", "Index", "Track")</p>
+    @Html.ValidationSummary(false, "", new { @class = "error", role = "alert" })
+    <label for="Username">User name</label>
+    @Html.TextBoxFor(m => m.Username, new { autocomplete = "username", autocapitalize = "none", spellcheck = "false", required = "required", autofocus = "autofocus" })
+    <label for="Password">Password</label>
+    <div class="password">
+        @Html.PasswordFor(m => m.Password, new { autocomplete = "current-password", required = "required" })
+        <button type="button" data-reveal aria-controls="Password" aria-label="Show password" hidden>Show</button>
+    </div>
+    <button class="main">Sign in</button>
 </form>
+<details>
+    <summary>Forgot password or locked out?</summary>
+    <p>Ask your administrator for a new temporary password. After too many wrong attempts, sign-in opens again by itself in 15 minutes.</p>
+</details>
+<p class="other">@Html.ActionLink("Track a shipment", "Index", "Track")</p>

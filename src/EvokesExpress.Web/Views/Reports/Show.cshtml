@@ -1,6 +1,7 @@
 @model Report
 @{
     ViewBag.Title = Model.Kind.Title;
+    ViewBag.About = Model.Kind.About;
     var from = Model.From.ToString("yyyy-MM-dd");
     var to = Model.To.ToString("yyyy-MM-dd");
     var link = new { id = Model.Kind.Key, from = Model.Kind.Dates == ReportDates.Period ? from : null, to = Model.Kind.Dates == ReportDates.Today ? null : to };

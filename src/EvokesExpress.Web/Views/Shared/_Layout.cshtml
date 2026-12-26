@@ -5,13 +5,19 @@
     var controller = Convert.ToString(ViewContext.RouteData.Values["controller"]);
     var action = Convert.ToString(ViewContext.RouteData.Values["action"]);
     var page = Menu.Current(controller, action, Convert.ToString(ViewContext.RouteData.Values["id"]));
-    var group = controller == "Account" ? "Account" : page == null ? "Evokes One" : page.Group.Length == 0 ? page.Text : page.Group;
-    var detail = controller == "Overview" && user != null ? user.Role : page == null || page.Group.Length == 0 ? null : page.Text;
+    var group = page == null ? "Your account" : page.Group;
+    // What the page is about, or else where it sits in the menu.
+    var about = (string)ViewBag.About ?? (page == null || page.Group.Length == 0 || page.Text == (string)ViewBag.Title || page.Group == page.Text ? group : page.Group + " / " + page.Text);
     var jobs = controller == "Jobs";
 }
 @helper Icon(string path, string name)
 {
     <svg class="eo-icon @name" viewBox="0 0 24 24" aria-hidden="true"><path d="@path" /></svg>
+}
+@helper Link(MenuPage p, MenuPage page, string icon)
+{
+    var badge = p.Controller == "Jobs" && p.Action == "Index" ? ViewBag.Problems ?? 0 : 0;
+    <a href="@Url.Action(p.Action, p.Controller, new { id = p.ListKey ?? "" })" aria-current="@(page != null && p.Controller == page.Controller && p.Action == page.Action && p.ListKey == page.ListKey ? "page" : null)">@if (icon != null) {@Icon(icon, null)}<span>@p.Text</span>@if (badge > 0) {<b aria-label="@badge with a problem">@badge</b>}</a>
 }
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -30,7 +36,7 @@
         {
             <button class="eo-control" type="button" data-menu aria-expanded="true" aria-controls="eo-rail" aria-label="Menu" hidden>@Icon("M3 5h18M3 12h18M3 19h18", null)</button>
         }
-        <a class="eo-brand" href="@(user == null ? Url.Action("Index", "Track") : Url.Action("Index", "Overview", new { id = "" }))"><img src="@Url.Asset("logo.png")" alt="" width="34" height="34">@company</a>
+        <a class="eo-brand" href="@(user == null ? Url.Action("Index", "Track") : Url.Action("Index", "Overview", new { id = "" }))"><img src="@Url.Asset("logo.png")" alt="" width="34" height="34">@company<span>Courier and cargo</span></a>
         @if (menu)
         {
             <form class="eo-find" role="search" action="@Url.Action("Index", "Jobs", new { id = "" })">
@@ -44,12 +50,12 @@
             <details class="eo-profile">
                 <summary aria-label="Account for @user.FullName, @user.Role">
                     <b>@string.Concat(user.FullName.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])))</b>
-                    <span>@user.FullName<small>@user.Role</small></span>
+                    <span>@user.FullName<small>@user.Username</small></span>
                     @Icon("M6 9l6 6 6-6", "eo-down")
                 </summary>
                 <div>
                     <strong>@user.FullName</strong>
-                    <small>@user.Username</small>
+                    <small>@user.Role</small>
                     @Html.ActionLink("Change password", "Password", "Account", new { id = "" }, null)
                     @using (Html.BeginForm("Logout", "Account", new { id = "" }, FormMethod.Post))
                     {
@@ -69,14 +75,26 @@
         <nav id="eo-rail" aria-label="Main menu">
             @foreach (var g in Menu.For(user))
             {
-                if (g.Key.Length > 0)
+                if (g.Heading != null)
                 {
-                    <h2>@g.Key</h2>
+                    <h2>@g.Heading</h2>
                 }
-                foreach (var p in g)
+                if (g.Icon == null)
                 {
-                    var badge = p.Controller == "Jobs" && p.Action == "Index" ? ViewBag.Problems ?? 0 : 0;
-                    <a href="@Url.Action(p.Action, p.Controller, new { id = p.ListKey ?? "" })" aria-current="@(page != null && p.Controller == page.Controller && p.Action == page.Action && p.ListKey == page.ListKey ? "page" : null)">@Icon(p.Icon, null)<span>@p.Text</span>@if (badge > 0) {<b aria-label="@badge with a problem">@badge</b>}</a>
+                    foreach (var p in g.Pages)
+                    {
+                        @Link(p, page, p.Icon)
+                    }
+                }
+                else
+                {
+                    <details open="@(page != null && page.Group == g.Name)">
+                        <summary>@Icon(g.Icon, null)<span>@g.Name</span>@Icon("M9 6l6 6-6 6", "eo-turn")</summary>
+                        @foreach (var p in g.Pages)
+                        {
+                            @Link(p, page, null)
+                        }
+                    </details>
                 }
             }
         </nav>
@@ -85,11 +103,11 @@
         <main id="content" tabindex="-1">
             <div class="head">
                 <div>
+                    <h1>@ViewBag.Title</h1>
                     @if (user != null)
                     {
-                        <span class="crumb">@group@if (detail != null) {<i aria-hidden="true">/</i>@detail}</span>
+                        <p class="about">@about</p>
                     }
-                    <h1>@ViewBag.Title</h1>
                 </div>
                 @if (IsSectionDefined("Actions"))
                 {

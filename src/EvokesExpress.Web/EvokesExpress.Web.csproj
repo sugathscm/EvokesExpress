@@ -174,6 +174,10 @@
     <Content Include="Views\Reports\Show.cshtml" />
     <Content Include="Views\Reports\Print.cshtml" />
     <Content Include="Views\Reports\_Table.cshtml" />
+    <Content Include="Content\entry.css" />
+    <Content Include="Content\entry.js" />
+    <Content Include="Content\sign-in.svg" />
+    <Content Include="Views\Shared\_Entry.cshtml" />
     <None Include="Web.Release.config"><DependentUpon>Web.config</DependentUpon></None>
     <None Include="App_Data\.gitkeep" />
     <None Include="appSettings.example.config" />
